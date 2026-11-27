@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\CircuitBreaker\Exception;
 
-use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Exception\RuntimeException;
 use Throwable;
 
 /**
@@ -27,29 +27,16 @@ use Throwable;
  *
  * Example: `catch (StateStoreException $e) { $health->degrade('circuit-store', $e->getCode()); }`
  *
- * References: kariricode/contract 2.11.0 (Exception\Runtime); ADR-001;
- * SPEC-001 §5.
+ * References: kariricode/exception RuntimeException (the contract's
+ * Runtime family); ADR-001; ADR-006; SPEC-001 §5.
  */
-final class StateStoreException extends CircuitBreakerException implements Runtime
+final class StateStoreException extends RuntimeException
 {
-    public const int UNAVAILABLE = 7120;
-
-    public const int CORRUPTED_SNAPSHOT = 7121;
-
-    public const int CONTENTION_EXCEEDED = 7122;
-
-    public const int UNEXPECTED_REPLY = 7123;
-
-    private function __construct(int $code, string $text, ?Throwable $previous = null)
-    {
-        parent::__construct(message: self::tagged($code, $text), code: $code, previous: $previous);
-    }
-
     public static function unavailable(string $circuit, string $operation, ?Throwable $previous = null): self
     {
         return new self(
-            code: self::UNAVAILABLE,
-            text: sprintf('State store unavailable during %s of circuit %s.', $operation, self::quote($circuit)),
+            errorCode: CbCode::StoreUnavailable,
+            message: sprintf('State store unavailable during %s of circuit %s.', $operation, self::quote($circuit)),
             previous: $previous,
         );
     }
@@ -57,8 +44,8 @@ final class StateStoreException extends CircuitBreakerException implements Runti
     public static function corruptedSnapshot(string $circuit, string $reason, ?Throwable $previous = null): self
     {
         return new self(
-            code: self::CORRUPTED_SNAPSHOT,
-            text: sprintf('Stored state of circuit %s is corrupted (%s); inspect or delete the entry.', self::quote($circuit), $reason),
+            errorCode: CbCode::CorruptedSnapshot,
+            message: sprintf('Stored state of circuit %s is corrupted (%s); inspect or delete the entry.', self::quote($circuit), $reason),
             previous: $previous,
         );
     }
@@ -66,7 +53,7 @@ final class StateStoreException extends CircuitBreakerException implements Runti
     public static function contentionExceeded(string $circuit, int $attempts): self
     {
         return new self(
-            self::CONTENTION_EXCEEDED,
+            CbCode::ContentionExceeded,
             sprintf('Circuit %s lost %d consecutive compare-and-set races; decision abandoned.', self::quote($circuit), $attempts),
         );
     }
@@ -74,7 +61,7 @@ final class StateStoreException extends CircuitBreakerException implements Runti
     public static function unexpectedReply(string $operation, string $detail): self
     {
         return new self(
-            self::UNEXPECTED_REPLY,
+            CbCode::UnexpectedReply,
             sprintf('State store gave an unexpected reply to %s: %s.', $operation, self::quote($detail)),
         );
     }

@@ -59,12 +59,12 @@ final readonly class SnapshotCodec
     public function decode(string $payload, CircuitName $circuit): CircuitSnapshot
     {
         $fields = self::fields($payload, $circuit);
-        $state = self::state($fields['s'] ?? null) ?? throw self::corrupted($circuit, 'unknown state');
-        $epoch = self::counter($fields['e'] ?? null) ?? throw self::corrupted($circuit, 'field "e" is not a non-negative integer');
-        $changedAt = self::timestamp($fields['t'] ?? null) ?? throw self::corrupted($circuit, 'field "t" is not a non-negative timestamp');
-        $failures = self::counter($fields['f'] ?? null) ?? throw self::corrupted($circuit, 'field "f" is not a non-negative integer');
-        $permits = self::counter($fields['p'] ?? null) ?? throw self::corrupted($circuit, 'field "p" is not a non-negative integer');
-        $successes = self::counter($fields['k'] ?? null) ?? throw self::corrupted($circuit, 'field "k" is not a non-negative integer');
+        $state = self::requiredState($fields, $circuit);
+        $epoch = self::requiredCounter(fields: $fields, field: 'e', circuit: $circuit);
+        $changedAt = self::requiredTimestamp($fields, $circuit);
+        $failures = self::requiredCounter(fields: $fields, field: 'f', circuit: $circuit);
+        $permits = self::requiredCounter(fields: $fields, field: 'p', circuit: $circuit);
+        $successes = self::requiredCounter(fields: $fields, field: 'k', circuit: $circuit);
 
         $snapshot = match ($state) {
             CircuitState::Closed => $permits + $successes === 0
@@ -95,6 +95,25 @@ final readonly class SnapshotCodec
         }
 
         return $decoded;
+    }
+
+    /** @param array<mixed> $fields */
+    private static function requiredState(array $fields, CircuitName $circuit): CircuitState
+    {
+        return self::state($fields['s'] ?? null) ?? throw self::corrupted($circuit, 'unknown state');
+    }
+
+    /** @param array<mixed> $fields */
+    private static function requiredCounter(array $fields, string $field, CircuitName $circuit): int
+    {
+        return self::counter($fields[$field] ?? null)
+            ?? throw self::corrupted($circuit, sprintf('field "%s" is not a non-negative integer', $field));
+    }
+
+    /** @param array<mixed> $fields */
+    private static function requiredTimestamp(array $fields, CircuitName $circuit): float
+    {
+        return self::timestamp($fields['t'] ?? null) ?? throw self::corrupted($circuit, 'field "t" is not a non-negative timestamp');
     }
 
     private static function state(mixed $value): ?CircuitState

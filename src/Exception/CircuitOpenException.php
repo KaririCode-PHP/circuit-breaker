@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\CircuitBreaker\Exception;
 
 use KaririCode\Contract\Resilience\CallNotPermittedException;
+use KaririCode\Exception\RuntimeException;
 use Throwable;
 
 /**
@@ -34,34 +35,25 @@ use Throwable;
  *     }
  *
  * References: RFC 9110 §15.6.4 (503) and §10.2.3 (Retry-After); ARFA 1.3
- * P4; SPEC-001 §7 and §8.
+ * P4; kariricode/exception RuntimeException; SPEC-001 §7 and §8; ADR-006.
  */
-final class CircuitOpenException extends CircuitBreakerException implements CallNotPermittedException
+final class CircuitOpenException extends RuntimeException implements CallNotPermittedException
 {
-    public const int CIRCUIT_OPEN = 7100;
-
-    public const int TRIALS_EXHAUSTED = 7101;
-
-    public const int STATE_UNAVAILABLE = 7102;
-
     private function __construct(
+        CbCode $code,
         string $message,
-        int $code,
         public readonly string $circuit,
         public readonly ?int $retryAfterSeconds,
         ?Throwable $previous = null,
     ) {
-        parent::__construct(message: $message, code: $code, previous: $previous);
+        parent::__construct(errorCode: $code, message: $message, previous: $previous);
     }
 
     public static function circuitOpen(string $circuit, ?int $retryAfterSeconds): self
     {
         return new self(
-            message: self::tagged(
-                self::CIRCUIT_OPEN,
-                sprintf('Circuit %s is open; call rejected%s.', self::quote($circuit), self::retryHint($retryAfterSeconds)),
-            ),
-            code: self::CIRCUIT_OPEN,
+            code: CbCode::CircuitOpen,
+            message: sprintf('Circuit %s is open; call rejected%s.', self::quote($circuit), self::retryHint($retryAfterSeconds)),
             circuit: $circuit,
             retryAfterSeconds: $retryAfterSeconds,
         );
@@ -70,15 +62,12 @@ final class CircuitOpenException extends CircuitBreakerException implements Call
     public static function trialsExhausted(string $circuit, ?int $retryAfterSeconds): self
     {
         return new self(
-            message: self::tagged(
-                self::TRIALS_EXHAUSTED,
-                sprintf(
-                    'Circuit %s is half-open and every trial call is in flight; call rejected%s.',
-                    self::quote($circuit),
-                    self::retryHint($retryAfterSeconds),
-                ),
+            code: CbCode::TrialsExhausted,
+            message: sprintf(
+                'Circuit %s is half-open and every trial call is in flight; call rejected%s.',
+                self::quote($circuit),
+                self::retryHint($retryAfterSeconds),
             ),
-            code: self::TRIALS_EXHAUSTED,
             circuit: $circuit,
             retryAfterSeconds: $retryAfterSeconds,
         );
@@ -87,11 +76,8 @@ final class CircuitOpenException extends CircuitBreakerException implements Call
     public static function stateUnavailable(string $circuit, Throwable $previous): self
     {
         return new self(
-            message: self::tagged(
-                self::STATE_UNAVAILABLE,
-                sprintf('State of circuit %s is unavailable; the FailClosed policy rejected the call.', self::quote($circuit)),
-            ),
-            code: self::STATE_UNAVAILABLE,
+            code: CbCode::StateUnavailable,
+            message: sprintf('State of circuit %s is unavailable; the FailClosed policy rejected the call.', self::quote($circuit)),
             circuit: $circuit,
             retryAfterSeconds: null,
             previous: $previous,

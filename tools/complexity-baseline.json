@@ -1,8 +1,5 @@
 {
-    "cyclomatic": {
-        "SnapshotCodec::decode": "The checks of a stored record in one method; split when the codec is reviewed (CHANGELOG 4.0.0, Changed)."
-    },
     "parameters": {
-        "CircuitOpenException::__construct": "Private constructor behind the three named factories; it goes with the move to the kariricode/exception bases (CHANGELOG 4.0.0, Changed)."
+        "CircuitOpenException::__construct": "Private constructor behind the three named factories: the code, message and previous exception every exception carries, plus circuit and retryAfterSeconds, the fields kariricode/contract's CallNotPermittedException publishes."
     }
 }
