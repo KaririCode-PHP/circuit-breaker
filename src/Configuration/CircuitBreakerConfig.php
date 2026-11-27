@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\CircuitBreaker\Configuration;
+
+use KaririCode\CircuitBreaker\Enum\StoreFailurePolicy;
+use KaririCode\CircuitBreaker\Exception\ConfigurationException;
+use Throwable;
+
+/**
+ * Trip and recovery rules of one circuit: how many consecutive failures
+ * open it, how long it stays open, how many trial calls probe recovery,
+ * which errors never count, and what to do while the state store is down.
+ *
+ * Preconditions: failureThreshold ≥ 1; recoveryTimeout in (0, 86400]
+ * seconds and not NaN; halfOpenMaxAttempts in [1, 1000]; ignoredExceptions
+ * holds names of Throwable classes. recoveryTimeout must exceed the
+ * protected operation's own timeout, because it also bounds the half-open
+ * trial window.
+ *
+ * Thread-safety: immutable; one instance can configure any number of
+ * breakers.
+ *
+ * Side effects: none; an invalid value throws ConfigurationException
+ * (7111–7114) at construction.
+ *
+ * Example:
+ *
+ *     $config = new CircuitBreakerConfig(
+ *         failureThreshold: 5,
+ *         recoveryTimeout: 30,
+ *         halfOpenMaxAttempts: 2,
+ *         ignoredExceptions: [InvalidArgumentException::class],
+ *     );
+ *
+ * References: ADR-002 (trigger and trial permits); Resilience4j,
+ * "CircuitBreaker" (permittedNumberOfCallsInHalfOpenState,
+ * ignoreExceptions).
+ */
+final readonly class CircuitBreakerConfig
+{
+    private const float MAX_RECOVERY_TIMEOUT = 86_400.0;
+
+    private const int MAX_HALF_OPEN_ATTEMPTS = 1_000;
+
+    /**
+     * @param int          $failureThreshold    consecutive failures that open the circuit
+     * @param float        $recoveryTimeout     seconds Open lasts; also the half-open window
+     * @param int          $halfOpenMaxAttempts trial calls while half-open; all must succeed
+     * @param list<string> $ignoredExceptions   Throwable classes counted neither as failure nor success
+     */
+    public function __construct(
+        public int $failureThreshold = 5,
+        public float $recoveryTimeout = 30.0,
+        public int $halfOpenMaxAttempts = 1,
+        public array $ignoredExceptions = [],
+        public StoreFailurePolicy $storeFailurePolicy = StoreFailurePolicy::FailOpen,
+    ) {
+        if ($failureThreshold < 1) {
+            throw ConfigurationException::invalidFailureThreshold();
+        }
+
+        if (is_nan($recoveryTimeout) || $recoveryTimeout <= 0.0 || $recoveryTimeout > self::MAX_RECOVERY_TIMEOUT) {
+            throw ConfigurationException::invalidRecoveryTimeout();
+        }
+
+        if ($halfOpenMaxAttempts < 1 || $halfOpenMaxAttempts > self::MAX_HALF_OPEN_ATTEMPTS) {
+            throw ConfigurationException::invalidHalfOpenMaxAttempts();
+        }
+
+        foreach ($ignoredExceptions as $position => $class) {
+            /** @psalm-suppress DocblockTypeContradiction list<string> is a docblock type, not enforced at runtime */
+            if (!is_string($class) || !is_a(object_or_class: $class, class: Throwable::class, allow_string: true)) {
+                throw ConfigurationException::invalidIgnoredException($position);
+            }
+        }
+    }
+
+    public function isIgnored(Throwable $error): bool
+    {
+        return array_any(
+            $this->ignoredExceptions,
+            static fn(string $class): bool => $error instanceof $class,
+        );
+    }
+
+    public function equals(self $other): bool
+    {
+        return $this->failureThreshold === $other->failureThreshold
+            && $this->recoveryTimeout === $other->recoveryTimeout
+            && $this->halfOpenMaxAttempts === $other->halfOpenMaxAttempts
+            && $this->ignoredExceptions === $other->ignoredExceptions
+            && $this->storeFailurePolicy === $other->storeFailurePolicy;
+    }
+}

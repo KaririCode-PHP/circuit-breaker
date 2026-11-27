@@ -1,0 +1,297 @@
+# KaririCode CircuitBreaker
+
+Circuit breaker for PHP 8.4. Every process that shares a state store
+(in-memory or Redis) sees one decision per circuit; the breaker implements
+`ManualCircuitBreaker` from `kariricode/contract`, publishes PSR-14 events,
+logs through PSR-3 and reads time from a PSR-20 clock.
+
+- Version 4.0.0 (unreleased) · PHP ^8.4 · `kariricode/contract` ^2.11
+- ARFA 1.3 Level 1 (P1, P4, P5) · OWASP ASVS 5.0 Level 2 · KaririCode Spec V4.3.3
+- Error codes 7100–7199 · MIT
+
+## Why
+
+A dependency that is failing slowly does more damage than one that is down:
+callers pile up waiting for it. A circuit breaker stops calling it after a
+run of failures, rejects calls immediately for a while, then lets a few
+trial calls probe whether it recovered.
+
+- **One decision per circuit.** Every admission and every outcome is load →
+  pure decision → compare-and-set on one versioned snapshot, so the failure
+  threshold counts across all PHP-FPM workers and hosts that share Redis.
+- **One event per transition.** Only the process whose write won publishes
+  `CircuitOpened`, `CircuitHalfOpened` or `CircuitClosed`.
+- **Bounded recovery.** Half-open hands out `halfOpenMaxAttempts` trial
+  permits; all must succeed. A failure, or a trial window longer than
+  `recoveryTimeout`, opens the circuit again.
+- **A manual protocol.** Decorators and asynchronous flows take a permit,
+  run the call later or not at all, and settle the permit exactly once.
+- **Defined behaviour when the store fails.** `FailOpen` (default) runs the
+  call unprotected and logs a warning; `FailClosed` rejects it with 7102.
+
+## Installation
+
+```bash
+composer require kariricode/circuit-breaker
+```
+
+`RedisStateStore` needs `ext-redis` (phpredis 6.x). The package depends on
+`kariricode/contract` ^2.11 and the PSR interfaces only.
+
+`kariricode/contract` 2.11.0 is not tagged yet. Until it is, point Composer
+at the 2.11.0 release tree with a path repository:
+
+```json
+{
+    "repositories": [
+        {"type": "path", "url": "../kariricode-contract", "options": {"symlink": false}}
+    ]
+}
+```
+
+## Quick Start
+
+```php
+use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
+use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+use KaririCode\CircuitBreaker\Storage\RedisStateStore;
+use KaririCode\Contract\Resilience\CallNotPermittedException;
+
+$redis = new Redis();
+$redis->connect('redis', 6379);
+
+$registry = new CircuitBreakerRegistry(
+    infrastructure: new CircuitInfrastructure(store: new RedisStateStore($redis)),
+);
+$payments = $registry->get('payment-api', new CircuitBreakerConfig(failureThreshold: 5, recoveryTimeout: 30));
+
+try {
+    $receipt = $payments->execute(fn(): Receipt => $gateway->charge($order));
+} catch (CallNotPermittedException $rejected) {
+    // Fail fast: the dependency is unhealthy, or its state is unknown under FailClosed.
+    return $this->retryLater($rejected->retryAfterSeconds);
+}
+```
+
+`execute()` rethrows the operation's own exception unchanged after recording
+it. Catch the contract type, `CallNotPermittedException`, so the calling
+code does not depend on this package.
+
+## State Machine
+
+```text
+CLOSED ────(failureThreshold consecutive failures)────▶ OPEN
+OPEN ──────(recoveryTimeout elapsed; first call)──────▶ HALF_OPEN
+HALF_OPEN ─(every trial permit succeeded)─────────────▶ CLOSED
+HALF_OPEN ─(one failure, or window > recoveryTimeout)─▶ OPEN
+```
+
+- Closed counts consecutive failures; a success resets the count.
+- Open rejects with 7100 and `retryAfterSeconds` (whole seconds, at least 1).
+  The first call after `recoveryTimeout` becomes the first trial.
+- Half-open admits up to `halfOpenMaxAttempts` calls per trial window and
+  rejects the rest with 7101.
+- Exceptions listed in `ignoredExceptions` are neither failures nor
+  successes; while half-open they hand the trial permit back.
+- `releasePermit()` hands a half-open trial back when the admitted call
+  never ran.
+- Every state change bumps the circuit's epoch. An outcome admitted under
+  another epoch is stale and changes nothing, so a slow call that started
+  before the circuit opened cannot close it.
+
+SPEC-001 §3 has the full transition table.
+
+## Shared State and Concurrency
+
+`StateStore` has two operations: `load()` returns the snapshot and its
+version, `compareAndSet(name, expectedVersion, next)` writes only while the
+version is unchanged. A lost race reloads and decides again, up to 16 times;
+after that the decision is abandoned with 7122 and the store failure policy
+applies.
+
+| Store | Shared by | Use for |
+|---|---|---|
+| `InMemoryStateStore` | one PHP process | CLI tools, tests, one long-running worker |
+| `RedisStateStore` | every process and host reaching one Redis | PHP-FPM and anything with several workers |
+
+Under PHP-FPM, `InMemoryStateStore` starts empty on every request, so the
+circuit never opens. `RedisStateStore` keeps one hash per circuit
+(`kariricode:circuit-breaker:{name}`, fields `v` and `d`) and writes it with
+one Lua script, which Redis runs atomically. Under coroutine runtimes
+(Swoole, RoadRunner) give each coroutine its own connection and store
+(Spec V4.3.3 §12, errata E-029). Hosts that share a store compare times
+taken on different clocks; keep them synchronized (NTP).
+
+## Manual Permits
+
+`execute()` is the whole protocol in one call. Callers that cannot hand the
+call to `execute()` (a decorator that puts a rate limit between admission
+and the call, an asynchronous flow that finishes later) use the
+`ManualCircuitBreaker` methods and settle each permit exactly once.
+
+```php
+$permit = $breaker->tryAcquirePermit();          // null instead of an exception
+
+if ($permit === null) {
+    return $this->skip($stage);                  // open, or every trial in flight
+}
+
+if (!$limiter->attempt($key)->allowed) {
+    $breaker->releasePermit($permit);            // admitted, but the call will not run
+    return $this->throttle($stage);
+}
+
+try {
+    $output = $processor->process($input);
+} catch (Throwable $error) {
+    $breaker->recordFailure($permit, $error);    // the configuration decides whether it counts
+    throw $error;
+}
+
+$breaker->recordSuccess($permit);
+```
+
+`acquirePermit()` throws `CircuitOpenException` where `tryAcquirePermit()`
+returns null. Settling a permit twice fails with 7131, settling it with
+another breaker with 7130; `canSettle($permit)` answers the same question
+without throwing (Spec V4.3.3 §8.5).
+
+## Events and Observability
+
+| Event | Fields | Published when |
+|---|---|---|
+| `CircuitOpened` | circuit, previous, epoch, occurredAt | the circuit trips |
+| `CircuitHalfOpened` | circuit, epoch, occurredAt | the first trial is admitted |
+| `CircuitClosed` | circuit, previous, epoch, occurredAt | every trial succeeded, or `reset()` |
+| `CallRejected` | circuit, state (null if unknown), retryAfterSeconds, occurredAt | a call is short-circuited |
+| `CallSucceeded` | circuit, durationSeconds, occurredAt | an admitted call returned |
+| `CallFailed` | circuit, errorClass, isIgnored, durationSeconds, occurredAt | an admitted call threw |
+
+Durations run from permit to outcome, so rejected calls never dilute latency
+percentiles. `CallFailed` carries the error class, never its message. A
+listener that throws is logged at error and never changes the call's
+outcome. Transitions are logged at warning (to Open) or info, with the
+context `circuit`, `from`, `to` and `epoch`.
+
+## Store Failure Policy
+
+| Policy | Store unreachable at admission | Outcome of that call |
+|---|---|---|
+| `FailOpen` (default) | the call runs unprotected; warning logged | not recorded (permit epoch -1) |
+| `FailClosed` | rejected with 7102; `CallRejected` with state null; error logged | not applicable |
+
+Recording an outcome never throws: a failed write is logged at warning so the
+caller always receives the operation's own result or exception. `FailOpen`
+is the default because the breaker protects the availability of a
+dependency; it is not an access control. When the protected call is itself
+a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).
+
+## Error Codes
+
+| Code | Exception and factory | Family | Meaning |
+|---|---|---|---|
+| 7100 | `CircuitOpenException::circuitOpen` | Runtime | circuit Open |
+| 7101 | `CircuitOpenException::trialsExhausted` | Runtime | half-open, every trial in flight |
+| 7102 | `CircuitOpenException::stateUnavailable` | Runtime | store unreachable under `FailClosed` |
+| 7110 | `ConfigurationException::invalidCircuitName` | Configuration | name outside `[A-Za-z0-9._-]{1,64}` |
+| 7111 | `ConfigurationException::invalidFailureThreshold` | Configuration | threshold below 1 |
+| 7112 | `ConfigurationException::invalidRecoveryTimeout` | Configuration | outside (0, 86400] s, or NaN |
+| 7113 | `ConfigurationException::invalidHalfOpenMaxAttempts` | Configuration | outside [1, 1000] |
+| 7114 | `ConfigurationException::invalidIgnoredException` | Configuration | not a Throwable class name |
+| 7115 | `ConfigurationException::registryCapacityExceeded` | Configuration | registry full |
+| 7116 | `ConfigurationException::conflictingConfiguration` | Configuration | circuit exists with other rules |
+| 7117 | `ConfigurationException::invalidBinding` | Configuration | container entry of the wrong type |
+| 7118 | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
+| 7119 | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
+| 7120 | `StateStoreException::unavailable` | Runtime | store unreachable |
+| 7121 | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
+| 7122 | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
+| 7123 | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
+| 7130 | `PermitException::foreignPermit` | Validation | permit of another breaker |
+| 7131 | `PermitException::alreadySettled` | Validation | permit settled twice |
+
+Families are the `kariricode/contract` 2.11 exception families; an edge maps
+them without knowing this package. Messages start with the code
+(`[CB_7110] …`) and never repeat a rejected value (Spec V4.3.3 errata E-047).
+Codes are stable API; message wording is not.
+
+## Architecture
+
+```text
+src/
+├── Configuration/  CircuitBreakerConfig, CircuitInfrastructure
+├── Contract/       StateStore (versioned compare-and-set)
+├── Core/           CircuitBreaker, CircuitStateMachine, CallPermit, CircuitBreakerRegistry, SystemClock
+├── Enum/           CircuitState, StoreFailurePolicy
+├── Event/          six final readonly events
+├── Exception/      CircuitBreakerException and four concrete exceptions
+├── Provider/       CircuitBreakerServiceProvider (kariricode/contract DI)
+├── Storage/        InMemoryStateStore, RedisStateStore, SnapshotCodec
+└── ValueObject/    CircuitName, CircuitSnapshot, VersionedSnapshot, Admission
+```
+
+The package depends on `kariricode/contract` and PSR interfaces, never on
+the framework. Consumers type against the contract: Observability against
+`Resilience\CircuitBreaker`; DataFlow (asynchronous stages), Async and
+ProcessorPipeline (decorators) against `Resilience\ManualCircuitBreaker`.
+SPEC-001 §8 lists what each one changes.
+
+## Configuration
+
+| Option | Default | Range | Meaning |
+|---|---|---|---|
+| `failureThreshold` | 5 | ≥ 1 | consecutive failures that open the circuit |
+| `recoveryTimeout` | 30.0 | (0, 86400] s | Open duration; also the half-open window |
+| `halfOpenMaxAttempts` | 1 | [1, 1000] | trial permits; all must succeed |
+| `ignoredExceptions` | `[]` | Throwable classes | neither failure nor success |
+| `storeFailurePolicy` | `FailOpen` | `FailOpen`, `FailClosed` | behaviour when the store is down |
+
+`recoveryTimeout` must exceed the operation's own timeout, because a trial
+that outlives the window no longer counts. `CircuitInfrastructure` holds
+the shared collaborators: `store` (default `InMemoryStateStore`), `clock`
+(`SystemClock`), `events` (null) and `logger` (`NullLogger`).
+`CircuitBreakerRegistry` holds 256 circuits by default and 4096 at most;
+names belong in configuration, never in request data. `RedisStateStore`
+takes a TTL in [86400, 2592000] seconds, default 86400.
+
+With a container that implements `KaririCode\Contract\DI\BindableContainer`:
+
+```php
+$container->instance(StateStore::class, new RedisStateStore($redis));
+
+$provider = new CircuitBreakerServiceProvider(
+    defaults: new CircuitBreakerConfig(failureThreshold: 5),
+    capacity: 256,
+);
+$provider->register($container);
+
+$payments = $container->get(CircuitBreakerRegistry::class)->get('payment-api');
+```
+
+The provider reads `StateStore`, `ClockInterface`, `EventDispatcherInterface`
+and `LoggerInterface` from the container when bound; a missing `StateStore`
+falls back to `InMemoryStateStore` with a warning, and a wrong type fails
+with 7117.
+
+## Quality Gates
+
+| Gate (Spec V4.3.3 §29.1) | Command | Budget |
+|---|---|---|
+| Tests (unit + Redis integration) | `composer test` | all pass; skipped tests fail CI |
+| Conformance | `composer test-conformance` | all pass |
+| Static analysis | `composer phpstan` | level max, src and tests |
+| Static analysis | `composer psalm` | level 1 |
+| Coding standard | `composer cs-check` | PER-CS 3.0 |
+| Complexity | `composer complexity` | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 |
+| Mutation testing | `composer infection` | MSI ≥ 80 |
+| Security | `composer security` | secret scan, `composer audit --locked`, fail-closed suite |
+
+`composer check` runs every gate except mutation testing, which needs a
+coverage driver; `composer sbom` writes a CycloneDX 1.5 SBOM. Measured
+results and open items are in
+[docs/quality/QD-V433-COMPLIANCE.md](docs/quality/QD-V433-COMPLIANCE.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

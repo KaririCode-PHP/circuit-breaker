@@ -1,0 +1,123 @@
+# Changelog
+
+All notable changes to `kariricode/circuit-breaker` are documented here.
+The format follows Keep a Changelog 1.1.0; versions follow Semantic
+Versioning 2.0.0.
+
+## [4.0.0] — Unreleased
+
+Rewrite after a deep review of 3.1, which was never published. 4.0.0 is not
+source-compatible with 3.1. This entry was revised before release against
+`kariricode/contract` 2.11.0 and KaririCode Spec V4.3.3; the earlier 4.0.0
+draft (contract 2.9.0) was never published either.
+
+### Breaking
+
+- The public API is the contract's: `execute(callable)` and `isOpen()` from
+  `Resilience\CircuitBreaker`, plus `tryAcquirePermit()`, `acquirePermit()`,
+  `recordSuccess()`, `recordFailure()` and `releasePermit()` from
+  `Resilience\ManualCircuitBreaker` (`kariricode/contract` ^2.11). 3.1's
+  `call($name, $operation, fallback: …)` is gone: one breaker per circuit,
+  obtained from `CircuitBreakerRegistry::get()`.
+- Rejections throw `CircuitOpenException`, which implements
+  `CallNotPermittedException` (family Runtime) and exposes
+  `retryAfterSeconds`. `getRetryAfter()`, `toArray()` and the embedded HTTP
+  503 status were removed (ARFA 1.3 P4).
+- Every exception implements exactly one `kariricode/contract` exception
+  family: Runtime (7100–7102, 7120–7123), Configuration (7110–7119),
+  Validation (7130–7131). All codes moved into the reserved block 7100–7199.
+- Messages start with the code (`[CB_7110] …`) and no longer repeat the
+  rejected value (Spec V4.3.3 errata E-047); factories that used to take the
+  rejected value no longer do.
+- Storage contract replaced: `StateStorage` (per-field get, set, increment
+  and state compare-and-swap) became `StateStore` (`load()` plus
+  `compareAndSet()` of one versioned snapshot). The Redis layout changed to
+  one hash per circuit; 3.1 keys are not read.
+- `CircuitBreakerServiceProvider` implements `Contract\DI\ServiceProvider`
+  and registers into any `Contract\DI\BindableContainer`; `kariricode/framework`
+  is neither required nor suggested any more.
+- Events renamed to the past tense and made `final readonly`
+  (`CircuitOpenedEvent` → `CircuitOpened`, and so on).
+- `CircuitBreakerConfig` is now `failureThreshold`, `recoveryTimeout`,
+  `halfOpenMaxAttempts`, `ignoredExceptions`, `storeFailurePolicy`;
+  `successThreshold` was replaced by trial permits that must all succeed.
+
+### Added
+
+- `ManualCircuitBreaker`: `tryAcquirePermit()` returns null where
+  `acquirePermit()` throws; `releasePermit()` frees a half-open trial of the
+  same epoch when the admitted call never ran; `canSettle()` is the query
+  paired with the 7130/7131 guards (Spec V4.3.3 §8.5). `Core\CallPermit`
+  implements the contract's `CallPermit`.
+- `CircuitStateMachine`: pure transition rules with epochs (ADR-002).
+- Versioned snapshots written only by compare-and-set, with a retry loop and
+  one event per transition (ADR-001).
+- Half-open trial permits and a bounded trial window.
+- `StoreFailurePolicy` (`FailOpen`, `FailClosed`).
+- `RedisStateStore`: Lua compare-and-set, `EVALSHA` with `EVAL` fallback on
+  `NOSCRIPT`, validated TTL, rejection of serializing connections.
+- `SnapshotCodec` (JSON format 1) and `InMemoryStateStore`.
+- `CircuitBreakerRegistry` (bounded, rejects conflicting configurations).
+- `ignoredExceptions`, PSR-20 clock (`SystemClock`), events `CallRejected`,
+  `CallSucceeded`, `CallFailed`.
+- Quality gates of Spec V4.3.3 §29.1 as Composer scripts: `test`,
+  `test-conformance`, `phpstan` (level max, src and tests), `psalm`
+  (level 1), `cs-check` (PER-CS 3.0), `complexity` (`tools/complexity.php`
+  and cognitive complexity through PHPStan), `infection` (MSI ≥ 80),
+  `security` (secret scan, `composer audit --locked`, fail-closed suite),
+  plus `sbom` (CycloneDX 1.5) and `check`.
+- CI workflow with actions pinned by commit SHA and the Redis image by
+  digest; `.gitattributes` keeps tests, tools and CI out of dist archives.
+- Tests: unit, seeded property-based tests of the state machine, circuit
+  names and codec, Redis integration, conformance, and the `fail-closed`
+  group.
+- ADR-001 to ADR-004, SPEC-001, QD-V433-COMPLIANCE (PENDING) and SECURITY.
+
+### Changed
+
+- The failure threshold now counts across every process sharing the store;
+  in 3.1 it counted per worker.
+- Half-open closes only when every trial succeeds; one failure reopens.
+- Telemetry leaves through PSR-14 events and PSR-3 logs; latency covers
+  admitted calls only.
+- Listener exceptions are logged instead of breaking the protected call.
+- Circuit names are validated once, with a `\z` anchor.
+- `CircuitBreakerRegistry::names()` reads names from the breakers, so a
+  numeric name such as `"123"` stays a string.
+- Docblocks meet the five comment criteria (Spec V4.3.3 §17); call sites
+  with three or more arguments name them (§30); `composer.json` declares
+  `extra.kariricode` with `arfa`, `asvs` and `spec` (errata E-044).
+
+### Fixed
+
+- 3.1 could not load or failed on first use: a `?callable` typed property;
+  `Contract\CircuitBreaker` extending `Processor` and `FlowStep` without
+  implementing them; `new ReactiveFlow()` on an interface; private methods
+  called from `AsyncCircuitBreaker`; `new CircuitMetrics()` without its
+  required name; a subscriber typed with the wrong event; `$this->logger`
+  missing in `CircuitCacheDecorator`; tests using a missing config key, a
+  missing import and `Psr\Log\Test\TestLogger` (absent from psr/log 3).
+- 3.1 logic: state classes never used, so half-open admitted every call; the
+  shared failure counter was written but never read; `CLOSED` cached forever
+  per worker; transitions written last-write-wins, duplicating events; one
+  extra success needed to close; `AdaptiveCircuitPolicy` raised the threshold
+  as errors grew; rejections diluted the P95; `CircuitFlowStep` protected
+  `fn() => $state`; `"api\n"` accepted as a circuit name; the provider fell
+  back from Redis to memory silently.
+- `recoveryTimeout: NAN` was accepted by the configuration.
+
+### Removed
+
+- `ArfaBridge`, `CircuitFlowStep`, `AsyncCircuitBreaker`, `DpoCircuitAdapter`,
+  `CircuitCacheDecorator`: consumers type against the contract (ADR-003).
+- `CircuitMetricsCollector` and `CircuitMetrics`: telemetry is event-based.
+- `AdaptiveCircuitPolicy` (inverted signal, measured host load instead of the
+  dependency).
+- `CacheStateStorage`: PSR-16 offers no compare-and-set.
+- `ClosedState`, `OpenState`, `HalfOpenState`: replaced by the state machine.
+- The `psr/container` requirement and the `kariricode/framework` suggestion.
+- The `kariricode/contract` 2.9.0 patch that shipped with the draft: the
+  contract carries these types since 2.9.0 and `ManualCircuitBreaker` since
+  2.10.0.
+- Unmeasured claims from 3.x documentation (scores, throughput figures,
+  CVE/CVSS labels).

@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\CircuitBreaker\Storage;
+
+use JsonException;
+use KaririCode\CircuitBreaker\Enum\CircuitState;
+use KaririCode\CircuitBreaker\Exception\StateStoreException;
+use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+
+/**
+ * Wire format of a snapshot for remote stores, so a corrupted or foreign
+ * entry fails loudly instead of steering the breaker: compact JSON,
+ * format 1.
+ *
+ *     {"fmt":1,"s":"half_open","e":7,"t":1767225630.25,"f":0,"p":2,"k":1}
+ *
+ * fmt format · s state · e epoch · t changedAt (Unix seconds) · f
+ * consecutive failures · p trial permits · k trial successes.
+ *
+ * Preconditions: decode() accepts only a flat object of format 1 with
+ * non-negative integer counters, a non-negative timestamp, a known state
+ * and fields consistent with it (no trial permits while Open, no more
+ * successes than permits); anything else is 7121.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none.
+ *
+ * Example: `$snapshot = $codec->decode($codec->encode($snapshot), $name);`
+ *
+ * References: RFC 8259 (JSON); ADR-001; SPEC-001 §4.
+ */
+final readonly class SnapshotCodec
+{
+    public const int FORMAT = 1;
+
+    /** A flat JSON object needs depth 2 (object + scalars); nesting is rejected. */
+    private const int MAX_DEPTH = 2;
+
+    private const int ENCODE_FLAGS = JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_SLASHES;
+
+    public function encode(CircuitSnapshot $snapshot): string
+    {
+        return json_encode([
+            'fmt' => self::FORMAT,
+            's' => $snapshot->state->value,
+            'e' => $snapshot->epoch,
+            't' => $snapshot->changedAt,
+            'f' => $snapshot->consecutiveFailures,
+            'p' => $snapshot->trialPermits,
+            'k' => $snapshot->trialSuccesses,
+        ], self::ENCODE_FLAGS);
+    }
+
+    /** @throws StateStoreException 7121 when the payload is not a valid format-1 snapshot */
+    public function decode(string $payload, CircuitName $circuit): CircuitSnapshot
+    {
+        $fields = self::fields($payload, $circuit);
+        $state = self::state($fields['s'] ?? null) ?? throw self::corrupted($circuit, 'unknown state');
+        $epoch = self::counter($fields['e'] ?? null) ?? throw self::corrupted($circuit, 'field "e" is not a non-negative integer');
+        $changedAt = self::timestamp($fields['t'] ?? null) ?? throw self::corrupted($circuit, 'field "t" is not a non-negative timestamp');
+        $failures = self::counter($fields['f'] ?? null) ?? throw self::corrupted($circuit, 'field "f" is not a non-negative integer');
+        $permits = self::counter($fields['p'] ?? null) ?? throw self::corrupted($circuit, 'field "p" is not a non-negative integer');
+        $successes = self::counter($fields['k'] ?? null) ?? throw self::corrupted($circuit, 'field "k" is not a non-negative integer');
+
+        $snapshot = match ($state) {
+            CircuitState::Closed => $permits + $successes === 0
+                ? CircuitSnapshot::closed(epoch: $epoch, changedAt: $changedAt, consecutiveFailures: $failures)
+                : null,
+            CircuitState::Open => $failures + $permits + $successes === 0
+                ? CircuitSnapshot::open(epoch: $epoch, openedAt: $changedAt)
+                : null,
+            CircuitState::HalfOpen => $failures === 0 && $successes <= $permits
+                ? CircuitSnapshot::halfOpen(epoch: $epoch, changedAt: $changedAt, trialPermits: $permits, trialSuccesses: $successes)
+                : null,
+        };
+
+        return $snapshot ?? throw self::corrupted($circuit, 'fields contradict the state');
+    }
+
+    /** @return array<mixed> */
+    private static function fields(string $payload, CircuitName $circuit): array
+    {
+        try {
+            $decoded = json_decode(json: $payload, associative: true, depth: self::MAX_DEPTH, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $error) {
+            throw StateStoreException::corruptedSnapshot(circuit: $circuit->value, reason: 'not a flat JSON object', previous: $error);
+        }
+
+        if (!is_array($decoded) || ($decoded['fmt'] ?? null) !== self::FORMAT) {
+            throw self::corrupted($circuit, 'unsupported format');
+        }
+
+        return $decoded;
+    }
+
+    private static function state(mixed $value): ?CircuitState
+    {
+        return is_string($value) ? CircuitState::tryFrom($value) : null;
+    }
+
+    private static function counter(mixed $value): ?int
+    {
+        return is_int($value) && $value >= 0 ? $value : null;
+    }
+
+    private static function timestamp(mixed $value): ?float
+    {
+        return (is_int($value) || is_float($value)) && $value >= 0 ? (float) $value : null;
+    }
+
+    private static function corrupted(CircuitName $circuit, string $reason): StateStoreException
+    {
+        return StateStoreException::corruptedSnapshot($circuit->value, $reason);
+    }
+}

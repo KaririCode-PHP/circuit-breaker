@@ -1,0 +1,15 @@
+# Cognitive complexity budget of Spec V4.3.3 §13 (≤ 15 per method), checked
+# with tomasvotruba/cognitive-complexity. Class-level and dependency-tree
+# limits are not Spec budgets, so they are set out of reach.
+includes:
+    - vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+
+parameters:
+    level: 0
+    phpVersion: 80400
+    paths:
+        - src
+    cognitive_complexity:
+        function: 15
+        class: 1000
+        dependency_tree: 1000

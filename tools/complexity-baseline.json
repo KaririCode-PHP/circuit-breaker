@@ -1,0 +1,28 @@
+{
+    "accepted": [
+        {
+            "symbol": "KaririCode\\CircuitBreaker\\Configuration\\CircuitBreakerConfig::__construct",
+            "metric": "parameters",
+            "value": 5,
+            "reason": "This class is the parameter object of a circuit (Spec V4.3.3 §13): five named, defaulted rules. Splitting it would only nest them one level deeper."
+        },
+        {
+            "symbol": "KaririCode\\CircuitBreaker\\Event\\CallFailed::__construct",
+            "metric": "parameters",
+            "value": 5,
+            "reason": "Event record: each parameter is one published, typed field that listeners read; built only by CircuitBreaker, with named arguments."
+        },
+        {
+            "symbol": "KaririCode\\CircuitBreaker\\Exception\\CircuitOpenException::__construct",
+            "metric": "parameters",
+            "value": 5,
+            "reason": "Private constructor behind three named factories (7100-7102): message, code and previous go to RuntimeException; circuit and retryAfterSeconds are the contract's public fields."
+        },
+        {
+            "symbol": "KaririCode\\CircuitBreaker\\ValueObject\\CircuitSnapshot::__construct",
+            "metric": "parameters",
+            "value": 6,
+            "reason": "Private constructor of an immutable value object; callers use the named constructors initial(), closed(), open() and halfOpen(), none of which takes more than four parameters."
+        }
+    ]
+}
