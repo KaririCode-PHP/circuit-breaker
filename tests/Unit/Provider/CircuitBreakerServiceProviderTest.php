@@ -12,6 +12,7 @@ use KaririCode\CircuitBreaker\Contract\StateStore;
 use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
 use KaririCode\CircuitBreaker\Enum\CircuitState;
 use KaririCode\CircuitBreaker\Event\CircuitOpened;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
 use KaririCode\CircuitBreaker\Provider\CircuitBreakerServiceProvider;
 use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
@@ -105,7 +106,7 @@ final class CircuitBreakerServiceProviderTest extends TestCase
         (new CircuitBreakerServiceProvider())->register($container);
 
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_BINDING);
+        $this->expectExceptionCode(CbCode::InvalidBinding->value);
 
         $container->get(CircuitBreakerRegistry::class);
     }
@@ -121,7 +122,7 @@ final class CircuitBreakerServiceProviderTest extends TestCase
         self::assertInstanceOf(CircuitBreakerRegistry::class, $registry);
         self::assertSame(7, $registry->get('payment-api')->config->failureThreshold);
 
-        $this->expectExceptionCode(ConfigurationException::REGISTRY_CAPACITY_EXCEEDED);
+        $this->expectExceptionCode(CbCode::RegistryCapacityExceeded->value);
         $registry->get('geo-lookup');
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\CircuitBreaker\Tests\Unit\Storage;
 
 use KaririCode\CircuitBreaker\Enum\CircuitState;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
 use KaririCode\CircuitBreaker\Storage\SnapshotCodec;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
@@ -82,7 +83,7 @@ final class SnapshotCodecTest extends TestCase
     public function rejectsCorruptedPayloads(string $payload): void
     {
         $this->expectException(StateStoreException::class);
-        $this->expectExceptionCode(StateStoreException::CORRUPTED_SNAPSHOT);
+        $this->expectExceptionCode(CbCode::CorruptedSnapshot->value);
 
         $this->codec->decode($payload, $this->circuit);
     }
@@ -119,7 +120,7 @@ final class SnapshotCodecTest extends TestCase
             try {
                 $snapshot = $this->codec->decode($payload, $this->circuit);
             } catch (StateStoreException $error) {
-                self::assertSame(StateStoreException::CORRUPTED_SNAPSHOT, $error->getCode(), $payload);
+                self::assertSame(CbCode::CorruptedSnapshot->value, $error->getCode(), $payload);
                 ++$rejected;
 
                 continue;

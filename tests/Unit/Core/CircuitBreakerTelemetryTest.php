@@ -12,6 +12,7 @@ use KaririCode\CircuitBreaker\Core\CircuitBreaker;
 use KaririCode\CircuitBreaker\Event\CallFailed;
 use KaririCode\CircuitBreaker\Event\CallSucceeded;
 use KaririCode\CircuitBreaker\Event\CircuitOpened;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
 use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
 use KaririCode\CircuitBreaker\Tests\Support\FrozenClock;
@@ -91,7 +92,7 @@ final class CircuitBreakerTelemetryTest extends TestCase
         self::assertNotNull($record);
         self::assertSame(['circuit', 'code', 'exception'], array_keys($record['context']));
         self::assertSame('payment-api', $record['context']['circuit']);
-        self::assertSame(StateStoreException::UNAVAILABLE, $record['context']['code']);
+        self::assertSame(CbCode::StoreUnavailable->value, $record['context']['code']);
         self::assertInstanceOf(StateStoreException::class, $record['context']['exception']);
     }
 

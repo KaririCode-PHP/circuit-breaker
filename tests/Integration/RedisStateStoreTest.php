@@ -13,6 +13,7 @@ use KaririCode\CircuitBreaker\Core\CircuitBreaker;
 use KaririCode\CircuitBreaker\Enum\CircuitState;
 use KaririCode\CircuitBreaker\Enum\StoreFailurePolicy;
 use KaririCode\CircuitBreaker\Event\CircuitOpened;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\CircuitOpenException;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
@@ -142,7 +143,7 @@ final class RedisStateStoreTest extends TestCase
         $this->redis->hMSet(self::KEY, $fields);
 
         $this->expectException(StateStoreException::class);
-        $this->expectExceptionCode(StateStoreException::CORRUPTED_SNAPSHOT);
+        $this->expectExceptionCode(CbCode::CorruptedSnapshot->value);
 
         (new RedisStateStore($this->redis))->load($this->circuit);
     }
@@ -153,7 +154,7 @@ final class RedisStateStoreTest extends TestCase
         $this->redis->set(self::KEY, 'not a hash');
 
         $this->expectException(StateStoreException::class);
-        $this->expectExceptionCode(StateStoreException::UNEXPECTED_REPLY);
+        $this->expectExceptionCode(CbCode::UnexpectedReply->value);
 
         (new RedisStateStore($this->redis))->load($this->circuit);
     }
@@ -170,7 +171,7 @@ final class RedisStateStoreTest extends TestCase
             $store->compareAndSet(name: $this->circuit, expectedVersion: 0, next: CircuitSnapshot::initial());
             self::fail('A compare-and-set on a key of another type must fail.');
         } catch (StateStoreException $error) {
-            self::assertSame(StateStoreException::UNEXPECTED_REPLY, $error->getCode());
+            self::assertSame(CbCode::UnexpectedReply->value, $error->getCode());
             self::assertStringNotContainsString('NOSCRIPT', $error->getMessage());
         }
 
@@ -192,7 +193,7 @@ final class RedisStateStoreTest extends TestCase
                 $attempt();
                 self::fail($operation . ' must fail against a dead endpoint.');
             } catch (StateStoreException $unavailable) {
-                self::assertSame(StateStoreException::UNAVAILABLE, $unavailable->getCode(), $operation);
+                self::assertSame(CbCode::StoreUnavailable->value, $unavailable->getCode(), $operation);
                 self::assertInstanceOf(RedisException::class, $unavailable->getPrevious(), $operation);
             }
         }
@@ -218,8 +219,8 @@ final class RedisStateStoreTest extends TestCase
         });
 
         self::assertFalse($ran, 'An unprotected call must never run under FailClosed.');
-        self::assertSame(CircuitOpenException::STATE_UNAVAILABLE, $rejected->getCode());
-        self::assertSame(StateStoreException::UNAVAILABLE, $rejected->getPrevious()?->getCode());
+        self::assertSame(CbCode::StateUnavailable->value, $rejected->getCode());
+        self::assertSame(CbCode::StoreUnavailable->value, $rejected->getPrevious()?->getCode());
         self::assertNull($breaker->tryAcquirePermit());
         self::assertTrue($breaker->isOpen());
     }
@@ -237,7 +238,7 @@ final class RedisStateStoreTest extends TestCase
     public function refusesATtlOutsideOneToThirtyDays(int $ttl): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_STORE_TTL);
+        $this->expectExceptionCode(CbCode::InvalidStoreTtl->value);
 
         new RedisStateStore($this->redis, $ttl);
     }
@@ -252,7 +253,7 @@ final class RedisStateStoreTest extends TestCase
             new RedisStateStore($serializing);
             self::fail('A serializing connection would corrupt the Lua arguments.');
         } catch (StateStoreException $refused) {
-            self::assertSame(StateStoreException::UNEXPECTED_REPLY, $refused->getCode());
+            self::assertSame(CbCode::UnexpectedReply->value, $refused->getCode());
         } finally {
             $serializing->close();
         }
@@ -278,11 +279,11 @@ final class RedisStateStoreTest extends TestCase
         self::assertTrue($processB->isOpen());
         self::assertCount(0, $eventsA->ofType(CircuitOpened::class));
         self::assertCount(1, $eventsB->ofType(CircuitOpened::class));
-        self::assertSame(CircuitOpenException::CIRCUIT_OPEN, self::rejectionOf(static fn(): CallPermit => $processA->acquirePermit())->getCode());
+        self::assertSame(CbCode::CircuitOpen->value, self::rejectionOf(static fn(): CallPermit => $processA->acquirePermit())->getCode());
 
         $clock->advance(30.0);
         $trial = $processA->acquirePermit();
-        self::assertSame(CircuitOpenException::TRIALS_EXHAUSTED, self::rejectionOf(static fn(): CallPermit => $processB->acquirePermit())->getCode());
+        self::assertSame(CbCode::TrialsExhausted->value, self::rejectionOf(static fn(): CallPermit => $processB->acquirePermit())->getCode());
 
         $processA->recordSuccess($trial);
         self::assertSame(CircuitState::Closed, $processB->snapshot()->state);
@@ -313,7 +314,7 @@ final class RedisStateStoreTest extends TestCase
             $store->compareAndSet(name: $this->circuit, expectedVersion: 0, next: CircuitSnapshot::initial());
             self::fail('A key of another type must be reported, never overwritten.');
         } catch (StateStoreException $unexpected) {
-            self::assertSame(StateStoreException::UNEXPECTED_REPLY, $unexpected->getCode());
+            self::assertSame(CbCode::UnexpectedReply->value, $unexpected->getCode());
             self::assertStringContainsString('WRONGTYPE', $unexpected->getMessage());
         }
 

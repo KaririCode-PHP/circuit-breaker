@@ -21,7 +21,7 @@ use KaririCode\CircuitBreaker\Event\CallSucceeded;
 use KaririCode\CircuitBreaker\Event\CircuitClosed;
 use KaririCode\CircuitBreaker\Event\CircuitHalfOpened;
 use KaririCode\CircuitBreaker\Event\CircuitOpened;
-use KaririCode\CircuitBreaker\Exception\CircuitBreakerException;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\CircuitOpenException;
 use KaririCode\CircuitBreaker\Exception\PermitException;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
@@ -53,7 +53,6 @@ use Throwable;
 #[CoversClass(CircuitOpenException::class)]
 #[CoversClass(PermitException::class)]
 #[CoversClass(StateStoreException::class)]
-#[CoversClass(CircuitBreakerException::class)]
 #[CoversClass(CallFailed::class)]
 #[CoversClass(CallRejected::class)]
 #[CoversClass(CallSucceeded::class)]
@@ -97,7 +96,7 @@ final class CircuitBreakerTest extends TestCase
 
         self::assertFalse($ran);
         self::assertInstanceOf(CallNotPermittedException::class, $rejected);
-        self::assertSame(CircuitOpenException::CIRCUIT_OPEN, $rejected->getCode());
+        self::assertSame(CbCode::CircuitOpen->value, $rejected->getCode());
         self::assertSame(30, $rejected->retryAfterSeconds);
         self::assertSame(self::CIRCUIT, $rejected->circuit);
         self::assertSame(CircuitState::Open, $breaker->snapshot()->state);
@@ -154,7 +153,7 @@ final class CircuitBreakerTest extends TestCase
         $breaker->acquirePermit();
         $rejected = self::rejectionOf(static fn(): CallPermit => $breaker->acquirePermit());
 
-        self::assertSame(CircuitOpenException::TRIALS_EXHAUSTED, $rejected->getCode());
+        self::assertSame(CbCode::TrialsExhausted->value, $rejected->getCode());
         self::assertSame(30, $rejected->retryAfterSeconds);
         self::assertSame(CircuitState::HalfOpen, $breaker->snapshot()->state);
         self::assertSame(2, $breaker->snapshot()->trialPermits);
@@ -228,7 +227,7 @@ final class CircuitBreakerTest extends TestCase
         $this->clock->advance(30.5);
 
         $rejected = self::rejectionOf(static fn(): CallPermit => $breaker->acquirePermit());
-        self::assertSame(CircuitOpenException::CIRCUIT_OPEN, $rejected->getCode());
+        self::assertSame(CbCode::CircuitOpen->value, $rejected->getCode());
         self::assertSame(30, $rejected->retryAfterSeconds);
         self::assertSame(3, $breaker->snapshot()->epoch);
 
@@ -334,8 +333,8 @@ final class CircuitBreakerTest extends TestCase
 
         $rejected = self::rejectionOf(static fn(): CallPermit => $breaker->acquirePermit());
 
-        self::assertSame(CircuitOpenException::STATE_UNAVAILABLE, $rejected->getCode());
-        self::assertSame(StateStoreException::CORRUPTED_SNAPSHOT, $rejected->getPrevious()?->getCode());
+        self::assertSame(CbCode::StateUnavailable->value, $rejected->getCode());
+        self::assertSame(CbCode::CorruptedSnapshot->value, $rejected->getPrevious()?->getCode());
     }
 
     #[Test]
@@ -408,9 +407,9 @@ final class CircuitBreakerTest extends TestCase
             $breaker->releasePermit($foreign);
         });
 
-        self::assertSame(PermitException::ALREADY_SETTLED, $again->getCode());
-        self::assertSame(PermitException::ALREADY_SETTLED, $recordAfterRelease->getCode());
-        self::assertSame(PermitException::FOREIGN_PERMIT, $wrongBreaker->getCode());
+        self::assertSame(CbCode::AlreadySettled->value, $again->getCode());
+        self::assertSame(CbCode::AlreadySettled->value, $recordAfterRelease->getCode());
+        self::assertSame(CbCode::ForeignPermit->value, $wrongBreaker->getCode());
         self::assertFalse($foreign->isSettled);
     }
 
@@ -463,7 +462,7 @@ final class CircuitBreakerTest extends TestCase
             $breaker->recordSuccess($permit);
             self::fail('A settled permit must not count twice.');
         } catch (PermitException $twice) {
-            self::assertSame(PermitException::ALREADY_SETTLED, $twice->getCode());
+            self::assertSame(CbCode::AlreadySettled->value, $twice->getCode());
         }
 
         foreach ([$this->breaker(name: 'geo-lookup'), $this->breaker()] as $issuer) {
@@ -473,7 +472,7 @@ final class CircuitBreakerTest extends TestCase
                 $breaker->recordFailure($foreign, new DomainException('down'));
                 self::fail('A permit issued by another breaker must be refused.');
             } catch (PermitException $wrongBreaker) {
-                self::assertSame(PermitException::FOREIGN_PERMIT, $wrongBreaker->getCode());
+                self::assertSame(CbCode::ForeignPermit->value, $wrongBreaker->getCode());
             }
 
             self::assertFalse($foreign->isSettled);
@@ -483,7 +482,7 @@ final class CircuitBreakerTest extends TestCase
             $breaker->recordSuccess(new class implements CallPermitContract {});
             self::fail('A permit of another ManualCircuitBreaker implementation must be refused.');
         } catch (PermitException $alien) {
-            self::assertSame(PermitException::FOREIGN_PERMIT, $alien->getCode());
+            self::assertSame(CbCode::ForeignPermit->value, $alien->getCode());
         }
 
         self::assertSame(CircuitState::Closed, $breaker->snapshot()->state);
@@ -578,8 +577,8 @@ final class CircuitBreakerTest extends TestCase
         $rejected = self::rejectionOf(static fn(): CallPermit => $breaker->acquirePermit());
 
         self::assertSame(16, $contended->attempts);
-        self::assertSame(CircuitOpenException::STATE_UNAVAILABLE, $rejected->getCode());
-        self::assertSame(StateStoreException::CONTENTION_EXCEEDED, $rejected->getPrevious()?->getCode());
+        self::assertSame(CbCode::StateUnavailable->value, $rejected->getCode());
+        self::assertSame(CbCode::ContentionExceeded->value, $rejected->getPrevious()?->getCode());
     }
 
     #[Test]
@@ -676,10 +675,10 @@ final class CircuitBreakerTest extends TestCase
         });
 
         self::assertFalse($ran);
-        self::assertSame(CircuitOpenException::STATE_UNAVAILABLE, $rejected->getCode());
+        self::assertSame(CbCode::StateUnavailable->value, $rejected->getCode());
         self::assertNull($rejected->retryAfterSeconds);
         self::assertInstanceOf(StateStoreException::class, $rejected->getPrevious());
-        self::assertSame(StateStoreException::UNAVAILABLE, $rejected->getPrevious()->getCode());
+        self::assertSame(CbCode::StoreUnavailable->value, $rejected->getPrevious()->getCode());
         self::assertNull($this->events->ofType(CallRejected::class)[0]->state);
         self::assertTrue($this->logger->has('error', 'FailClosed'));
         self::assertTrue($breaker->isOpen());
@@ -700,7 +699,7 @@ final class CircuitBreakerTest extends TestCase
 
         $record = $this->logger->first('warning', 'outcome not recorded');
         self::assertNotNull($record);
-        self::assertSame(StateStoreException::UNAVAILABLE, $record['context']['code']);
+        self::assertSame(CbCode::StoreUnavailable->value, $record['context']['code']);
         $store->bringUp();
         self::assertSame(CircuitState::Closed, $breaker->snapshot()->state);
     }

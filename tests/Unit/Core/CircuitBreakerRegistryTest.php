@@ -9,6 +9,7 @@ use DomainException;
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
 use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
 use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -62,7 +63,7 @@ final class CircuitBreakerRegistryTest extends TestCase
     public function rejectsInvalidCircuitNames(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_CIRCUIT_NAME);
+        $this->expectExceptionCode(CbCode::InvalidCircuitName->value);
 
         (new CircuitBreakerRegistry())->get("api\n");
     }
@@ -74,7 +75,7 @@ final class CircuitBreakerRegistryTest extends TestCase
         $registry->get('payment-api', new CircuitBreakerConfig(failureThreshold: 3));
 
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::CONFLICTING_CONFIGURATION);
+        $this->expectExceptionCode(CbCode::ConflictingConfiguration->value);
 
         $registry->get('payment-api', new CircuitBreakerConfig(failureThreshold: 4));
     }
@@ -100,7 +101,7 @@ final class CircuitBreakerRegistryTest extends TestCase
             $registry->get('c');
             self::fail('The registry must be bounded.');
         } catch (ConfigurationException $full) {
-            self::assertSame(ConfigurationException::REGISTRY_CAPACITY_EXCEEDED, $full->getCode());
+            self::assertSame(CbCode::RegistryCapacityExceeded->value, $full->getCode());
         }
 
         self::assertSame(['a', 'b'], $registry->names());
@@ -121,7 +122,7 @@ final class CircuitBreakerRegistryTest extends TestCase
     public function rejectsAnInvalidCapacity(int $capacity): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_REGISTRY_CAPACITY);
+        $this->expectExceptionCode(CbCode::InvalidRegistryCapacity->value);
 
         new CircuitBreakerRegistry(capacity: $capacity);
     }
@@ -153,7 +154,7 @@ final class CircuitBreakerRegistryTest extends TestCase
             $single->get('geo-lookup');
             self::fail('A registry of capacity 1 holds exactly one circuit.');
         } catch (ConfigurationException $full) {
-            self::assertSame(ConfigurationException::REGISTRY_CAPACITY_EXCEEDED, $full->getCode());
+            self::assertSame(CbCode::RegistryCapacityExceeded->value, $full->getCode());
         }
 
         self::assertCount(0, new CircuitBreakerRegistry(capacity: 4_096));

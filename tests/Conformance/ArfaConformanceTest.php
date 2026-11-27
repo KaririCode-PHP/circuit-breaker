@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\CircuitBreaker\Tests\Conformance;
 
 use JsonException;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ContainerFailure;
 use KaririCode\Contract\Exception\NotFound;
@@ -19,7 +20,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
-use ReflectionMethod;
 
 /**
  * Executable checks of the ARFA 1.3 and Spec V4.3.3 rules the package
@@ -260,26 +260,29 @@ final class ArfaConformanceTest extends TestCase
     {
         $codes = [];
 
-        foreach (self::sourceFiles() as $relative => $code) {
-            $type = self::reflect($relative);
-
-            if (!str_starts_with($relative, 'Exception/') || $type->isAbstract()) {
-                continue;
-            }
-
-            self::assertTrue((new ReflectionMethod($type->getName(), '__construct'))->isPrivate(), $relative . ' constructor must be private');
-
-            foreach ($type->getReflectionConstants() as $constant) {
-                $value = $constant->getValue();
-                self::assertIsInt($value);
-                self::assertGreaterThanOrEqual(self::ERROR_CODE_MIN, $value);
-                self::assertLessThanOrEqual(self::ERROR_CODE_MAX, $value);
-                self::assertArrayNotHasKey($value, $codes, 'duplicate code ' . $value);
-                $codes[$value] = $type->getShortName() . '::' . $constant->getName();
-            }
+        foreach (CbCode::cases() as $case) {
+            self::assertGreaterThanOrEqual(self::ERROR_CODE_MIN, $case->value);
+            self::assertLessThanOrEqual(self::ERROR_CODE_MAX, $case->value);
+            $codes[$case->value] = $case->name;
         }
 
         self::assertCount(19, $codes);
+        self::assertSame('CB', CbCode::prefix());
+        self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [CbCode::block()->first, CbCode::block()->last]);
+    }
+
+    #[Test]
+    public function exceptionsAreBuiltOnlyByTheirNamedConstructors(): void
+    {
+        foreach (self::sourceFiles() as $relative => $code) {
+            foreach (['CircuitOpenException', 'ConfigurationException', 'StateStoreException', 'PermitException'] as $exception) {
+                if ($relative === 'Exception/' . $exception . '.php') {
+                    continue;
+                }
+
+                self::assertDoesNotMatchRegularExpression('/\bnew\s+' . $exception . '\s*\(/', $code, $relative . ' builds ' . $exception . ' directly');
+            }
+        }
     }
 
     #[Test]
@@ -290,7 +293,7 @@ final class ArfaConformanceTest extends TestCase
         foreach (self::sourceFiles() as $relative => $code) {
             $type = self::reflect($relative);
 
-            if (!str_starts_with($relative, 'Exception/') || $type->isAbstract()) {
+            if (!str_starts_with($relative, 'Exception/') || $type->isAbstract() || $type->isEnum()) {
                 continue;
             }
 

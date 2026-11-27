@@ -7,6 +7,7 @@ namespace KaririCode\CircuitBreaker\Tests\Unit\Configuration;
 use InvalidArgumentException;
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Enum\StoreFailurePolicy;
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -43,7 +44,7 @@ final class CircuitBreakerConfigTest extends TestCase
     #[DataProvider('invalidThresholds')]
     public function rejectsAFailureThresholdBelowOne(int $threshold): void
     {
-        $this->expectExceptionCode(ConfigurationException::INVALID_FAILURE_THRESHOLD);
+        $this->expectExceptionCode(CbCode::InvalidFailureThreshold->value);
 
         new CircuitBreakerConfig(failureThreshold: $threshold);
     }
@@ -96,7 +97,7 @@ final class CircuitBreakerConfigTest extends TestCase
     public function rejectsARecoveryTimeoutOutsideItsRange(float $seconds): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_RECOVERY_TIMEOUT);
+        $this->expectExceptionCode(CbCode::InvalidRecoveryTimeout->value);
 
         new CircuitBreakerConfig(recoveryTimeout: $seconds);
     }
@@ -112,7 +113,7 @@ final class CircuitBreakerConfigTest extends TestCase
     #[DataProvider('invalidHalfOpenAttempts')]
     public function rejectsHalfOpenAttemptsOutsideTheirRange(int $attempts): void
     {
-        $this->expectExceptionCode(ConfigurationException::INVALID_HALF_OPEN_MAX_ATTEMPTS);
+        $this->expectExceptionCode(CbCode::InvalidHalfOpenMaxAttempts->value);
 
         new CircuitBreakerConfig(halfOpenMaxAttempts: $attempts);
     }
@@ -129,7 +130,7 @@ final class CircuitBreakerConfigTest extends TestCase
     #[DataProvider('invalidIgnoredEntries')]
     public function rejectsIgnoredEntriesThatAreNotThrowableClasses(mixed $entry): void
     {
-        $this->expectExceptionCode(ConfigurationException::INVALID_IGNORED_EXCEPTION);
+        $this->expectExceptionCode(CbCode::InvalidIgnoredException->value);
 
         /** @phpstan-ignore argument.type */
         new CircuitBreakerConfig(ignoredExceptions: [$entry]);

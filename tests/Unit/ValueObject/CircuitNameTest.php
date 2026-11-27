@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\CircuitBreaker\Tests\Unit\ValueObject;
 
+use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -55,7 +56,7 @@ final class CircuitNameTest extends TestCase
     public function rejectsAnythingElse(string $value): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionCode(ConfigurationException::INVALID_CIRCUIT_NAME);
+        $this->expectExceptionCode(CbCode::InvalidCircuitName->value);
 
         CircuitName::of($value);
     }
