@@ -1,5 +1,7 @@
 /vendor/
-/build/
+/.kcode/
 /.phpunit.cache/
-/.php-cs-fixer.cache
+/build/
 /sbom.cdx.json
+.php-cs-fixer.cache
+.DS_Store

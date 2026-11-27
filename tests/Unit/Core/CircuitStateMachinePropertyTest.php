@@ -71,33 +71,7 @@ final class CircuitStateMachinePropertyTest extends TestCase
             for ($step = 0; $step < self::STEPS; ++$step) {
                 $context = sprintf('seed %d, sequence %d, step %d', $seed, $sequence, $step);
                 $now += $random->getFloat(0.0, 0.6) * $config->recoveryTimeout;
-                $operation = $outstanding === [] ? 0 : $random->getInt(0, 9);
-
-                if ($operation <= 3) {
-                    $admission = $machine->admit($snapshot, $now);
-                    self::assertAdmission($admission, $config, $context);
-                    $next = $admission->next;
-
-                    if ($admission->isGranted) {
-                        $outstanding[] = $next->epoch;
-                    }
-                } elseif ($operation === 9) {
-                    $next = $machine->reset($snapshot, $now);
-                } else {
-                    $index = $random->getInt(0, count($outstanding) - 1);
-                    $permitEpoch = $outstanding[$index];
-                    array_splice($outstanding, $index, 1);
-                    $next = match ($operation) {
-                        4, 5 => $machine->afterSuccess(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
-                        6 => $machine->afterFailure(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
-                        7 => $machine->afterIgnoredFailure(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
-                        default => $machine->release(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
-                    };
-
-                    if ($permitEpoch !== $snapshot->epoch) {
-                        self::assertSame($snapshot, $next, $context . ': a stale outcome must change nothing');
-                    }
-                }
+                $next = self::applyRandomOperation($machine, $config, $snapshot, $now, $random, $outstanding, $context);
 
                 self::assertInvariants($next, $config, $context);
                 self::assertSame(
@@ -109,6 +83,55 @@ final class CircuitStateMachinePropertyTest extends TestCase
                 $snapshot = $next;
             }
         }
+    }
+
+    /**
+     * One random operation: an admission (more likely), a reset, or the
+     * outcome of an outstanding permit, which leaves the list.
+     *
+     * @param list<int> $outstanding
+     */
+    private static function applyRandomOperation(
+        CircuitStateMachine $machine,
+        CircuitBreakerConfig $config,
+        CircuitSnapshot $snapshot,
+        float $now,
+        Randomizer $random,
+        array &$outstanding,
+        string $context,
+    ): CircuitSnapshot {
+        $operation = $outstanding === [] ? 0 : $random->getInt(0, 9);
+
+        if ($operation <= 3) {
+            $admission = $machine->admit($snapshot, $now);
+            self::assertAdmission($admission, $config, $context);
+
+            if ($admission->isGranted) {
+                $outstanding[] = $admission->next->epoch;
+            }
+
+            return $admission->next;
+        }
+
+        if ($operation === 9) {
+            return $machine->reset($snapshot, $now);
+        }
+
+        $index = $random->getInt(0, count($outstanding) - 1);
+        $permitEpoch = $outstanding[$index];
+        array_splice($outstanding, $index, 1);
+        $next = match ($operation) {
+            4, 5 => $machine->afterSuccess(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
+            6 => $machine->afterFailure(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
+            7 => $machine->afterIgnoredFailure(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
+            default => $machine->release(current: $snapshot, permitEpoch: $permitEpoch, now: $now),
+        };
+
+        if ($permitEpoch !== $snapshot->epoch) {
+            self::assertSame($snapshot, $next, $context . ': a stale outcome must change nothing');
+        }
+
+        return $next;
     }
 
     private static function assertAdmission(Admission $admission, CircuitBreakerConfig $config, string $context): void
