@@ -103,6 +103,19 @@ final class ExceptionFamiliesTest extends TestCase
     }
 
     #[Test]
+    public function everyCodeSitsInTheBlockRegisteredForThePrefix(): void
+    {
+        $block = CbCode::block();
+
+        self::assertSame('CB', CbCode::prefix());
+        self::assertSame([7100, 7199], [$block->first, $block->last]);
+
+        foreach (CbCode::cases() as $case) {
+            self::assertTrue($block->contains($case->value), $case->name);
+        }
+    }
+
+    #[Test]
     public function rejectionsAreTheContractsCallNotPermittedException(): void
     {
         $cause = new RuntimeException('connection refused');
