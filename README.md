@@ -5,9 +5,9 @@ Circuit breaker for PHP 8.4. Every process that shares a state store
 `ManualCircuitBreaker` from `kariricode/contract`, publishes PSR-14 events,
 logs through PSR-3 and reads time from a PSR-20 clock.
 
-- Version 4.0.0 (unreleased) · PHP ^8.4 · `kariricode/contract` ^2.11
+- Version 4.0.0 · PHP ^8.4 · `kariricode/contract` ^2.11 · `kariricode/exception` ^2.0.2
 - ARFA 1.3 Level 1 (P1, P4, P5) · OWASP ASVS 5.0 Level 2 · KaririCode Spec V4.3.3
-- Error codes 7100–7199 · MIT
+- Error codes 7100–7199, prefix CB · MIT
 
 ## Why
 
@@ -36,18 +36,8 @@ composer require kariricode/circuit-breaker
 ```
 
 `RedisStateStore` needs `ext-redis` (phpredis 6.x). The package depends on
-`kariricode/contract` ^2.11 and the PSR interfaces only.
-
-`kariricode/contract` 2.11.0 is not tagged yet. Until it is, point Composer
-at the 2.11.0 release tree with a path repository:
-
-```json
-{
-    "repositories": [
-        {"type": "path", "url": "../kariricode-contract", "options": {"symlink": false}}
-    ]
-}
-```
+`kariricode/contract` ^2.11, `kariricode/exception` ^2.0.2 and the PSR
+interfaces only.
 
 ## Quick Start
 
@@ -189,32 +179,34 @@ a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).
 
 ## Error Codes
 
-| Code | Exception and factory | Family | Meaning |
-|---|---|---|---|
-| 7100 | `CircuitOpenException::circuitOpen` | Runtime | circuit Open |
-| 7101 | `CircuitOpenException::trialsExhausted` | Runtime | half-open, every trial in flight |
-| 7102 | `CircuitOpenException::stateUnavailable` | Runtime | store unreachable under `FailClosed` |
-| 7110 | `ConfigurationException::invalidCircuitName` | Configuration | name outside `[A-Za-z0-9._-]{1,64}` |
-| 7111 | `ConfigurationException::invalidFailureThreshold` | Configuration | threshold below 1 |
-| 7112 | `ConfigurationException::invalidRecoveryTimeout` | Configuration | outside (0, 86400] s, or NaN |
-| 7113 | `ConfigurationException::invalidHalfOpenMaxAttempts` | Configuration | outside [1, 1000] |
-| 7114 | `ConfigurationException::invalidIgnoredException` | Configuration | not a Throwable class name |
-| 7115 | `ConfigurationException::registryCapacityExceeded` | Configuration | registry full |
-| 7116 | `ConfigurationException::conflictingConfiguration` | Configuration | circuit exists with other rules |
-| 7117 | `ConfigurationException::invalidBinding` | Configuration | container entry of the wrong type |
-| 7118 | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
-| 7119 | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
-| 7120 | `StateStoreException::unavailable` | Runtime | store unreachable |
-| 7121 | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
-| 7122 | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
-| 7123 | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
-| 7130 | `PermitException::foreignPermit` | Validation | permit of another breaker |
-| 7131 | `PermitException::alreadySettled` | Validation | permit settled twice |
+| Code | `CbCode` case | Exception and factory | Family | Meaning |
+|---|---|---|---|---|
+| 7100 | `CircuitOpen` | `CircuitOpenException::circuitOpen` | Runtime | circuit Open |
+| 7101 | `TrialsExhausted` | `CircuitOpenException::trialsExhausted` | Runtime | half-open, every trial in flight |
+| 7102 | `StateUnavailable` | `CircuitOpenException::stateUnavailable` | Runtime | store unreachable under `FailClosed` |
+| 7110 | `InvalidCircuitName` | `ConfigurationException::invalidCircuitName` | Configuration | name outside `[A-Za-z0-9._-]{1,64}` |
+| 7111 | `InvalidFailureThreshold` | `ConfigurationException::invalidFailureThreshold` | Configuration | threshold below 1 |
+| 7112 | `InvalidRecoveryTimeout` | `ConfigurationException::invalidRecoveryTimeout` | Configuration | outside (0, 86400] s, or NaN |
+| 7113 | `InvalidHalfOpenMaxAttempts` | `ConfigurationException::invalidHalfOpenMaxAttempts` | Configuration | outside [1, 1000] |
+| 7114 | `InvalidIgnoredException` | `ConfigurationException::invalidIgnoredException` | Configuration | not a Throwable class name |
+| 7115 | `RegistryCapacityExceeded` | `ConfigurationException::registryCapacityExceeded` | Configuration | registry full |
+| 7116 | `ConflictingConfiguration` | `ConfigurationException::conflictingConfiguration` | Configuration | circuit exists with other rules |
+| 7117 | `InvalidBinding` | `ConfigurationException::invalidBinding` | Configuration | container entry of the wrong type |
+| 7118 | `InvalidRegistryCapacity` | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
+| 7119 | `InvalidStoreTtl` | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
+| 7120 | `StoreUnavailable` | `StateStoreException::unavailable` | Runtime | store unreachable |
+| 7121 | `CorruptedSnapshot` | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
+| 7122 | `ContentionExceeded` | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
+| 7123 | `UnexpectedReply` | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
+| 7130 | `ForeignPermit` | `PermitException::foreignPermit` | Validation | permit of another breaker |
+| 7131 | `AlreadySettled` | `PermitException::alreadySettled` | Validation | permit settled twice |
 
 Families are the `kariricode/contract` 2.11 exception families; an edge maps
-them without knowing this package. Messages start with the code
-(`[CB_7110] …`) and never repeat a rejected value (Spec V4.3.3 errata E-047).
-Codes are stable API; message wording is not.
+them without knowing this package. The exceptions extend the
+`kariricode/exception` base of their family, and `$e->errorCode` is the
+`CbCode` case (ADR-006). Messages start with the code (`[CB_7110] …`) and
+never repeat a rejected value (Spec V4.3.3 errata E-047). Codes are stable
+API; message wording is not.
 
 ## Architecture
 
@@ -225,7 +217,7 @@ src/
 ├── Core/           CircuitBreaker, CircuitStateMachine, CallPermit, CircuitBreakerRegistry, SystemClock
 ├── Enum/           CircuitState, StoreFailurePolicy
 ├── Event/          six final readonly events
-├── Exception/      CircuitBreakerException and four concrete exceptions
+├── Exception/      CbCode and four exceptions on the kariricode/exception bases
 ├── Provider/       CircuitBreakerServiceProvider (kariricode/contract DI)
 ├── Storage/        InMemoryStateStore, RedisStateStore, SnapshotCodec
 └── ValueObject/    CircuitName, CircuitSnapshot, VersionedSnapshot, Admission
@@ -278,18 +270,22 @@ with 7117.
 
 | Gate (Spec V4.3.3 §29.1) | Command | Budget |
 |---|---|---|
-| Tests (unit + Redis integration) | `composer test` | all pass; skipped tests fail CI |
-| Conformance | `composer test-conformance` | all pass |
-| Static analysis | `composer phpstan` | level max, src and tests |
+| Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
+| Conformance alone | `composer test-conformance` | all pass |
+| Static analysis | `composer phpstan` | level max, src, tests and tools |
 | Static analysis | `composer psalm` | level 1 |
 | Coding standard | `composer cs-check` | PER-CS 3.0 |
 | Complexity | `composer complexity` | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 |
-| Mutation testing | `composer infection` | MSI ≥ 80 |
-| Security | `composer security` | secret scan, `composer audit --locked`, fail-closed suite |
+| Mutation testing | `composer mutation` | MSI ≥ 80 |
+| Security | `composer security` | audit of the runtime and toolchain locks, secret scan, fail-closed suite |
 
-`composer check` runs every gate except mutation testing, which needs a
-coverage driver; `composer sbom` writes a CycloneDX 1.5 SBOM. Measured
-results and open items are in
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit):
+`kcode init` installs the versions pinned in `devkit.php` into `.kcode/`,
+and the scripts run the configs committed at the root (ADR-005).
+`composer check` runs style, PHPStan, Psalm, complexity, the three suites
+and mutation testing, which needs PCOV or Xdebug; `composer sbom` writes a
+CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup;
+measured results and open items are in
 [docs/quality/QD-V433-COMPLIANCE.md](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## License

@@ -392,7 +392,7 @@ final class ArfaConformanceTest extends TestCase
     {
         self::assertSame(13, preg_match_all('/^## /m', self::document('README.md')), 'README.md must have 13 sections');
         $adrs = glob(self::ROOT . '/docs/adr/ADR-*.md') ?: [];
-        self::assertCount(4, $adrs);
+        self::assertCount(6, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

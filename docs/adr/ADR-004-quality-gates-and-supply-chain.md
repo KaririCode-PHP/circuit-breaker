@@ -1,6 +1,6 @@
 # ADR-004: Quality gates and supply chain
 
-- **Status:** Accepted
+- **Status:** Accepted; superseded by ADR-005 (2026-11-27) in how the tools are installed and run, and in the lock file, which is committed
 - **Date:** 2026-10-01
 - **Component:** kariricode/circuit-breaker 4.0.0
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>

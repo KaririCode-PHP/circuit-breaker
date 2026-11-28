@@ -4,12 +4,15 @@ All notable changes to `kariricode/circuit-breaker` are documented here.
 The format follows Keep a Changelog 1.1.0; versions follow Semantic
 Versioning 2.0.0.
 
-## [4.0.0] — Unreleased
+## [Unreleased]
+
+## [4.0.0] — 2026-11-27
 
 Rewrite after a deep review of 3.1, which was never published. 4.0.0 is not
 source-compatible with 3.1. This entry was revised before release against
-`kariricode/contract` 2.11.0 and KaririCode Spec V4.3.3; the earlier 4.0.0
-draft (contract 2.9.0) was never published either.
+`kariricode/contract` 2.11.0 and KaririCode Spec V4.3.3, and again for
+`kariricode/exception` 2.0 and KaririCode Devkit (ADR-005, ADR-006); the
+earlier 4.0.0 draft (contract 2.9.0) was never published either.
 
 ### Breaking
 
@@ -26,6 +29,11 @@ draft (contract 2.9.0) was never published either.
 - Every exception implements exactly one `kariricode/contract` exception
   family: Runtime (7100–7102, 7120–7123), Configuration (7110–7119),
   Validation (7130–7131). All codes moved into the reserved block 7100–7199.
+- The exceptions extend the `kariricode/exception` 2.0 base of their family
+  and carry a `CbCode` case in `$e->errorCode`; `getCode()` still returns
+  the number. `ConfigurationException` extends `\InvalidArgumentException`
+  and `PermitException` `\DomainException` through their bases; the review
+  draft had all four under `\RuntimeException` (ADR-006).
 - Messages start with the code (`[CB_7110] …`) and no longer repeat the
   rejected value (Spec V4.3.3 errata E-047); factories that used to take the
   rejected value no longer do.
@@ -58,20 +66,28 @@ draft (contract 2.9.0) was never published either.
   `NOSCRIPT`, validated TTL, rejection of serializing connections.
 - `SnapshotCodec` (JSON format 1) and `InMemoryStateStore`.
 - `CircuitBreakerRegistry` (bounded, rejects conflicting configurations).
+- `CbCode`, the code enum: prefix CB, block 7100–7199 as registered in
+  CODE-BLOCKS.md of `kariricode/exception`, which `CodeBlockRegistryTest`
+  reads (ADR-006).
 - `ignoredExceptions`, PSR-20 clock (`SystemClock`), events `CallRejected`,
   `CallSucceeded`, `CallFailed`.
-- Quality gates of Spec V4.3.3 §29.1 as Composer scripts: `test`,
-  `test-conformance`, `phpstan` (level max, src and tests), `psalm`
-  (level 1), `cs-check` (PER-CS 3.0), `complexity` (`tools/complexity.php`
-  and cognitive complexity through PHPStan), `infection` (MSI ≥ 80),
-  `security` (secret scan, `composer audit --locked`, fail-closed suite),
-  plus `sbom` (CycloneDX 1.5) and `check`.
-- CI workflow with actions pinned by commit SHA and the Redis image by
-  digest; `.gitattributes` keeps tests, tools and CI out of dist archives.
+- Quality gates of Spec V4.3.3 §29.1 as Composer scripts, run through
+  KaririCode Devkit with the committed configs (ADR-005): `test`,
+  `test-conformance`, `phpstan` (level max, src, tests and tools), `psalm`
+  (level 1), `cs-check` (PER-CS 3.0), `complexity` (the ecosystem's
+  `tools/complexity.php` and cognitive complexity through PHPStan),
+  `mutation` (MSI ≥ 80), `security` (audit of the runtime and toolchain
+  locks, secret scan, fail-closed suite), plus `sbom` (CycloneDX 1.5) and
+  `check`.
+- CI workflow with actions pinned by commit SHA, kcode by SHA-256 and the
+  Redis image by digest; the suites also run on PHP 8.5 with the lowest
+  dependencies; `.gitattributes` keeps tests, tools and CI out of dist
+  archives.
 - Tests: unit, seeded property-based tests of the state machine, circuit
   names and codec, Redis integration, conformance, and the `fail-closed`
   group.
-- ADR-001 to ADR-004, SPEC-001, QD-V433-COMPLIANCE (PENDING) and SECURITY.
+- ADR-001 to ADR-006, SPEC-001, QD-V433-COMPLIANCE, SECURITY and
+  CONTRIBUTING.
 
 ### Changed
 
@@ -86,7 +102,12 @@ draft (contract 2.9.0) was never published either.
   numeric name such as `"123"` stays a string.
 - Docblocks meet the five comment criteria (Spec V4.3.3 §17); call sites
   with three or more arguments name them (§30); `composer.json` declares
-  `extra.kariricode` with `arfa`, `asvs` and `spec` (errata E-044).
+  `extra.kariricode` with `arfa`, `asvs`, `spec` (errata E-044) and the
+  error-code range.
+- Runtime dependencies: `kariricode/contract` ^2.11, `kariricode/exception`
+  ^2.0.2, `psr/clock`, `psr/event-dispatcher` and `psr/log`. `composer.lock`
+  is committed with the runtime only; the toolchain is no longer in
+  `require-dev`.
 
 ### Fixed
 
@@ -116,6 +137,9 @@ draft (contract 2.9.0) was never published either.
 - `CacheStateStorage`: PSR-16 offers no compare-and-set.
 - `ClosedState`, `OpenState`, `HalfOpenState`: replaced by the state machine.
 - The `psr/container` requirement and the `kariricode/framework` suggestion.
+- `CircuitBreakerException`, the abstract root of the review draft, with its
+  code constants: the exceptions extend the `kariricode/exception` bases and
+  the codes are `CbCode` cases (ADR-006).
 - The `kariricode/contract` 2.9.0 patch that shipped with the draft: the
   contract carries these types since 2.9.0 and `ManualCircuitBreaker` since
   2.10.0.

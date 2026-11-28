@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Status | Accepted (implementation); release gate PENDING, see QD-V433-COMPLIANCE |
-| Date | 2026-10-01 (revised before the first release) |
-| Component | kariricode/circuit-breaker 4.0.0; kariricode/contract 2.11.0 |
+| Date | 2026-11-27 (revised before the first release) |
+| Component | kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (CI runs 2.11.0 and 2.12.1); kariricode/exception ^2.0.2 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Standards | ARFA 1.3 level 1 (P1, P4, P5); KaririCode Spec V4.3.3; OWASP ASVS 5.0 level 2 |
-| Error codes | 7100–7199 |
+| Error codes | 7100–7199, prefix CB (`Exception\CbCode`) |
 | PHP | ^8.4 |
 
 ## 1. Scope
@@ -30,7 +30,8 @@ Contract (`kariricode/contract`, namespace `KaririCode\Contract\Resilience`):
 | `CallNotPermittedException` | 2.9.0 | `?int $retryAfterSeconds { get; }`; extends `Exception\Runtime` since 2.11.0 |
 
 The package also implements `Exception\Configuration`, `Exception\Runtime`
-and `Exception\Validation` (2.11.0) and `DI\ServiceProvider` (2.11.0).
+and `Exception\Validation` (2.11.0), through the bases of
+`kariricode/exception` 2.0, and `DI\ServiceProvider` (2.11.0).
 
 Package (namespace `KaririCode\CircuitBreaker`):
 
@@ -152,31 +153,36 @@ Logs (PSR-3): transitions at `warning` (to Open) or `info` (others) with
 
 ## 7. Error Codes
 
-| Code | Class | Factory | Family |
-|---|---|---|---|
-| 7100 | CircuitOpenException | circuitOpen | Runtime |
-| 7101 | CircuitOpenException | trialsExhausted | Runtime |
-| 7102 | CircuitOpenException | stateUnavailable | Runtime |
-| 7110 | ConfigurationException | invalidCircuitName | Configuration |
-| 7111 | ConfigurationException | invalidFailureThreshold | Configuration |
-| 7112 | ConfigurationException | invalidRecoveryTimeout | Configuration |
-| 7113 | ConfigurationException | invalidHalfOpenMaxAttempts | Configuration |
-| 7114 | ConfigurationException | invalidIgnoredException | Configuration |
-| 7115 | ConfigurationException | registryCapacityExceeded | Configuration |
-| 7116 | ConfigurationException | conflictingConfiguration | Configuration |
-| 7117 | ConfigurationException | invalidBinding | Configuration |
-| 7118 | ConfigurationException | invalidRegistryCapacity | Configuration |
-| 7119 | ConfigurationException | invalidStoreTtl | Configuration |
-| 7120 | StateStoreException | unavailable | Runtime |
-| 7121 | StateStoreException | corruptedSnapshot | Runtime |
-| 7122 | StateStoreException | contentionExceeded | Runtime |
-| 7123 | StateStoreException | unexpectedReply | Runtime |
-| 7130 | PermitException | foreignPermit | Validation |
-| 7131 | PermitException | alreadySettled | Validation |
+| Code | `CbCode` case | Class | Factory | Family |
+|---|---|---|---|---|
+| 7100 | CircuitOpen | CircuitOpenException | circuitOpen | Runtime |
+| 7101 | TrialsExhausted | CircuitOpenException | trialsExhausted | Runtime |
+| 7102 | StateUnavailable | CircuitOpenException | stateUnavailable | Runtime |
+| 7110 | InvalidCircuitName | ConfigurationException | invalidCircuitName | Configuration |
+| 7111 | InvalidFailureThreshold | ConfigurationException | invalidFailureThreshold | Configuration |
+| 7112 | InvalidRecoveryTimeout | ConfigurationException | invalidRecoveryTimeout | Configuration |
+| 7113 | InvalidHalfOpenMaxAttempts | ConfigurationException | invalidHalfOpenMaxAttempts | Configuration |
+| 7114 | InvalidIgnoredException | ConfigurationException | invalidIgnoredException | Configuration |
+| 7115 | RegistryCapacityExceeded | ConfigurationException | registryCapacityExceeded | Configuration |
+| 7116 | ConflictingConfiguration | ConfigurationException | conflictingConfiguration | Configuration |
+| 7117 | InvalidBinding | ConfigurationException | invalidBinding | Configuration |
+| 7118 | InvalidRegistryCapacity | ConfigurationException | invalidRegistryCapacity | Configuration |
+| 7119 | InvalidStoreTtl | ConfigurationException | invalidStoreTtl | Configuration |
+| 7120 | StoreUnavailable | StateStoreException | unavailable | Runtime |
+| 7121 | CorruptedSnapshot | StateStoreException | corruptedSnapshot | Runtime |
+| 7122 | ContentionExceeded | StateStoreException | contentionExceeded | Runtime |
+| 7123 | UnexpectedReply | StateStoreException | unexpectedReply | Runtime |
+| 7130 | ForeignPermit | PermitException | foreignPermit | Validation |
+| 7131 | AlreadySettled | PermitException | alreadySettled | Validation |
 
-7103–7109, 7124–7129 and 7132–7199 are reserved. Constructors are private.
-Messages start with the code (`[CB_7110] …`), quote identifiers with
-`json_encode()` and never repeat a rejected value (errata E-047): invalid
+7103–7109, 7124–7129 and 7132–7199 are reserved; `CodeBlockRegistryTest`
+checks the block against CODE-BLOCKS.md of `kariricode/exception` (ADR-006).
+The exceptions extend the `kariricode/exception` bases of their family and
+are built only by their factories; `CircuitOpenException` has a private
+constructor. `$e->errorCode` is the `CbCode` case and `getCode()` its number.
+Messages start with the code (`[CB_7110] …`), quote identifiers with the
+base's `quote()` (JSON, control characters escaped, truncated at 128
+characters) and never repeat a rejected value (errata E-047): invalid
 names, timeouts or classes are described by the rule they broke, a rejected
 ignored-exception entry by its position. Codes are stable API; message
 wording is not.
@@ -278,18 +284,18 @@ ADR-002).
 | P1 Immutable State Transformation | immutable snapshots; pure `CircuitStateMachine`; final readonly data types | property-based test; conformance |
 | P4 Protocol Agnosticism | no transport data in exceptions; edges map families | conformance; §8 |
 | P5 Continuous Observability | one event per transition; call events; structured logs | `CircuitBreakerTest` |
-| §8.1, §8.4 exceptions | one contract family per exception; codes 7100–7199; private constructors | `ExceptionFamiliesTest`; conformance |
+| §8.1, §8.4 exceptions | one contract family per exception, through the `kariricode/exception` bases; codes in `CbCode`, block 7100–7199 as registered; named constructors only | `ExceptionFamiliesTest`; `CodeBlockRegistryTest`; conformance |
 | §8.3 fail closed on security paths | admission is an availability path; `FailClosed` available per circuit | fail-closed suite; ADR-001 |
 | §8.5 `canX()` queries | `canSettle()` for 7130/7131 | `CircuitBreakerTest` |
 | §10 enums | `CircuitState` backed (persisted); `StoreFailurePolicy` pure | code review |
 | §12, E-029 concurrency | compare-and-set; one Redis connection per coroutine | `CircuitBreakerTest`; Redis tests; documentation |
-| §13 complexity | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 (4 baselined) | `composer complexity` |
+| §13 complexity | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 (1 baselined) | `composer complexity`; `composer phpstan` |
 | §17 comments C1–C5 | every type documents role, preconditions or thread-safety, side effects, example, references | conformance |
-| §19 testing | unit, Redis integration, seeded property-based tests, mutation testing | `composer test`, `composer infection` |
+| §19 testing | unit, Redis integration, seeded property-based tests, mutation testing | `composer test`, `composer mutation` |
 | §29.1 gates | eight Composer scripts | QD-V433-COMPLIANCE |
 | §30 named arguments | every call in `src` with three or more arguments names them, except `sprintf` and ext-redis | conformance (php-parser) |
 | §31 layout | `Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`, `Event`, `Provider`, plus `Enum` and `Storage` | code review |
-| §32 supply chain | SBOM, SHA-pinned CI, audit, secret scan; lock after the contract tag | conformance; `composer security` |
+| §32 supply chain | committed lock, SBOM, actions pinned by SHA, kcode by SHA-256, audit of both locks, secret scan | conformance; `composer security` |
 | E-040 | no property hooks in readonly classes | conformance |
 | E-044 | `extra.kariricode`: arfa 1.3 level 1, asvs 5.0 level 2, spec 4.3.3 | conformance |
 | E-045 | PER-CS 3.0 rule set (no 3.1 set in PHP-CS-Fixer v3.95.27) | `composer cs-check`; gap in QD |
@@ -307,8 +313,6 @@ ADR-002).
   client timeouts and a bulkhead.
 - `FailOpen`, the default, gives no protection while the store is down.
 - `InMemoryStateStore` under PHP-FPM never accumulates failures.
-- `kariricode/contract` 2.11.0 is not tagged yet; installation needs a path
-  repository and the lock file waits for the tag.
 
 ## 12. File Inventory
 
@@ -320,16 +324,16 @@ ADR-002).
 | `src/ValueObject/` | `CircuitName`, `CircuitSnapshot`, `VersionedSnapshot`, `Admission` |
 | `src/Enum/` | `CircuitState`, `StoreFailurePolicy` |
 | `src/Event/` | `CircuitOpened`, `CircuitHalfOpened`, `CircuitClosed`, `CallRejected`, `CallSucceeded`, `CallFailed` |
-| `src/Exception/` | `CircuitBreakerException`, `CircuitOpenException`, `ConfigurationException`, `StateStoreException`, `PermitException` |
+| `src/Exception/` | `CbCode`, `CircuitOpenException`, `ConfigurationException`, `StateStoreException`, `PermitException` |
 | `src/Storage/` | `InMemoryStateStore`, `RedisStateStore`, `SnapshotCodec` |
 | `src/Provider/` | `CircuitBreakerServiceProvider` |
 | `tests/Unit/` | breaker (manual permits, fail-closed group), state machine (property-based), registry, configuration, name, exceptions, codec, in-memory store, clock, provider |
 | `tests/Integration/` | `RedisStateStoreTest` (needs `REDIS_HOST`) |
-| `tests/Conformance/` | `ArfaConformanceTest` |
+| `tests/Conformance/` | `ArfaConformanceTest`, `CodeBlockRegistryTest` |
 | `tests/Support/` | test doubles; a `Contract\DI\BindableContainer` for the provider tests |
-| `tools/` | complexity budgets and baseline, secret scan, SBOM writer |
-| `.github/workflows/ci.yml` | gates, mutation testing and dependency review, pinned by SHA |
-| `docs/` | this specification, ADR-001–004, QD-V433 compliance, security |
+| `tools/` | the ecosystem complexity checker and its baseline, secret scan, SBOM writer |
+| `.github/workflows/ci.yml` | gates with mutation testing (PHP 8.4), the suites on the lowest dependencies (PHP 8.5), dependency review; pinned by SHA |
+| `docs/` | this specification, ADR-001–006, QD-V433 compliance, security |
 
 ## 13. References
 
@@ -343,4 +347,5 @@ ADR-002).
 - PHP-FIG PSR-3, PSR-14, PSR-20.
 - PHP manual, "Property Hooks"; PHP RFC "Property Hooks".
 - `kariricode/contract` 2.11.0, SPEC-001 §2 and §8.4.
+- `kariricode/exception` 2.0.2, CODE-BLOCKS.md.
 - KaririCode Spec V4.3.3 and errata E-029, E-040, E-044, E-045, E-047.

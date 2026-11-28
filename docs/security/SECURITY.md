@@ -23,7 +23,7 @@ that ships.
 | # | Threat | Mitigation | Verified by |
 |---|---|---|---|
 | T1 | Request data used as circuit names exhausts memory, Redis keys and metric series | `CircuitBreakerRegistry` holds 256 circuits by default and 4096 at most (7115); names are 1–64 characters from `[A-Za-z0-9._-]` | `CircuitBreakerRegistryTest`, `CircuitNameTest` |
-| T2 | A name carries control characters into logs, keys or labels | the alphabet excludes them and the pattern ends in `\z`, so a trailing newline is rejected (7110); identifiers are JSON-quoted in messages | `CircuitNameTest` (seeded property test included) |
+| T2 | A name carries control characters into logs, keys or labels | the alphabet excludes them and the pattern ends in `\z`, so a trailing newline is rejected (7110); identifiers in messages are JSON-quoted, with control characters escaped, by the `kariricode/exception` base | `CircuitNameTest` (seeded property test included) |
 | T3 | Errors or telemetry leak personal data | exception messages state the rule, never the rejected value (E-047); `CallFailed` carries the error class, never its message | `ExceptionFamiliesTest`, `ArfaConformanceTest` |
 | T4 | A tampered or foreign Redis entry steers the breaker | `SnapshotCodec` accepts only a flat format-1 object (depth 2) with typed, non-negative fields consistent with the state; anything else is 7121 | `SnapshotCodecTest`, `RedisStateStoreTest` |
 | T5 | A store outage turns protection off | the policy is explicit: `FailClosed` rejects with 7102; under `FailOpen` the call runs, the outcome is never written and a warning is logged | fail-closed suite |
@@ -48,11 +48,11 @@ refining this map to requirement level is an open item of the QD.
 |---|---|---|
 | V13.3 Secret Management | ships no credentials; the Redis connection and its credentials come from the application | `tools/secret-scan.php` in `composer security` |
 | V13.4 Unintended Information Leakage | messages never repeat rejected values; events carry error classes only | T3 tests |
-| V15.2 Security Architecture and Dependencies | runtime dependencies are `kariricode/contract` and three PSR interface packages; lock audited, SBOM generated | `composer audit --locked`, `composer sbom` |
+| V15.2 Security Architecture and Dependencies | runtime dependencies are `kariricode/contract`, `kariricode/exception` and three PSR interface packages; both locks audited, SBOM generated | `composer audit --locked`, `composer sbom` |
 | V15.3 Defensive Coding | strict types; every value validated at construction; strict codec; no dynamic code evaluation | PHPStan level max, Psalm level 1, tests |
 | V15.4 Safe Concurrency | versioned compare-and-set; one atomic Lua script; bounded retries; connection per coroutine | `CircuitBreakerTest`, Redis integration tests |
 | V16.2 General Logging | PSR-3 records with structured context (`circuit`, `code`, `exception`; `from`, `to`, `epoch` for transitions) | `CircuitBreakerTest` (listener and store-failure logs), `CircuitBreakerServiceProviderTest` (transition log) |
-| V16.4 Log Protection | names restricted to a safe alphabet; identifiers JSON-quoted in messages | T2 tests |
+| V16.4 Log Protection | names restricted to a safe alphabet; identifiers JSON-quoted with control characters escaped (`quote()` of the `kariricode/exception` base) | T2 tests |
 | V16.5 Error Handling | defined store failure policy; recording an outcome never throws; listener failures contained and logged | fail-closed suite, `CircuitBreakerTest` |
 
 ## Fail-Closed Suite
@@ -75,8 +75,9 @@ The Redis test needs `REDIS_HOST`; CI sets it and fails on skipped tests.
 
 | Control | Status |
 |---|---|
-| `composer.lock` committed (not ignored) | pending: generated after `kariricode/contract` 2.11.0 is tagged |
-| `composer audit --locked` in `composer security` | in place |
+| `composer.lock` committed (not ignored) | in place: runtime only, resolved from Packagist (ADR-005) |
+| `composer audit --locked` in `composer security` | in place, for the runtime lock and the toolchain lock in `.kcode/` |
+| Toolchain pinned: kcode by version and SHA-256 in CI, the tools in `devkit.php` | in place (kcode 1.2.2) |
 | CycloneDX 1.5 SBOM (`composer sbom`), uploaded by CI | in place |
 | GitHub Actions pinned by commit SHA | in place (`checkout` v7.0.1, `setup-php` 2.37.2, `upload-artifact` v7.0.1, `dependency-review-action` v5.0.0) |
 | Redis service image pinned by digest | in place (`redis:7.4-alpine`) |
@@ -87,7 +88,9 @@ The Redis test needs `REDIS_HOST`; CI sets it and fails on skipped tests.
 
 ## Reporting a Vulnerability
 
-Report it privately to the maintainer, walmir.silva@kariricode.org, with the
+Report it privately through GitHub's
+[security advisories](https://github.com/KaririCode-PHP/circuit-breaker/security/advisories/new)
+or by e-mail to the maintainer, walmir.silva@kariricode.org, with the
 version, a description and, if possible, a reproduction. Do not open a
 public issue for a vulnerability before a fix is released.
 

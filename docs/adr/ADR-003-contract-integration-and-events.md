@@ -1,6 +1,6 @@
 # ADR-003: Contract integration (kariricode/contract 2.11), exception families and events
 
-- **Status:** Accepted (revised 2026-10-01, before the first release, for `kariricode/contract` 2.11.0 and KaririCode Spec V4.3.3)
+- **Status:** Accepted (revised 2026-10-01, before the first release, for `kariricode/contract` 2.11.0 and KaririCode Spec V4.3.3); decisions 2 and 3 amended by ADR-006 (2026-11-27)
 - **Date:** 2026-09-30
 - **Component:** kariricode/circuit-breaker 4.0.0
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
