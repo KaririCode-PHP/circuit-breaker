@@ -1,6 +1,9 @@
-# Quality gates of QD-V433-COMPLIANCE §1 (Spec V4.3.3 §29.1, §32). Actions are
-# pinned by commit SHA and the Redis image by digest; the comment after each
-# pin names the release it resolves to.
+# Quality gates of QD-V433-COMPLIANCE §1 (Spec V4.3.3 §29.1, §32) through
+# KaririCode Devkit with the root configs (ADR-005). Actions are pinned by
+# commit SHA and the Redis image by digest, with the release each pin
+# resolves to in a comment; kcode is pinned by version and SHA-256, and
+# devkit.php pins the tools it installs. Both test jobs run a Redis service
+# and fail on a skipped test, so the Redis suites cannot pass by skipping.
 name: CI
 
 on:
@@ -16,77 +19,23 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  KCODE_VERSION: 1.2.2
+  KCODE_SHA256: 11b889f49c9d11445dabac3ac8c725819cd5e33d30eee609db49691746423487
+
 jobs:
   gates:
     name: Gates (PHP 8.4)
     runs-on: ubuntu-24.04
+    services:
+      redis:
+        image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       COMPOSER_ROOT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev-main' }}
       REDIS_HOST: 127.0.0.1
-    services:
-      redis:
-        image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-        with:
-          php-version: '8.4'
-          extensions: redis
-          coverage: none
-          tools: none
-
-      - name: Validate composer.json and the committed lock file
-        run: composer validate --strict
-
-      - name: Install the locked toolchain
-        run: composer install --no-interaction --no-progress --prefer-dist
-
-      - name: Coding standard (PER-CS 3.0)
-        run: composer cs-check
-
-      - name: PHPStan level max (src and tests)
-        run: composer phpstan
-
-      - name: Psalm level 1
-        run: composer psalm
-
-      - name: Complexity budgets (Spec §13)
-        run: composer complexity
-
-      - name: Unit and Redis integration tests (a skipped test fails the job)
-        run: composer test -- --fail-on-skipped
-
-      - name: Conformance
-        run: composer test-conformance
-
-      - name: Security (secret scan, audit of the lock file, fail-closed suite)
-        run: composer security
-
-      - name: SBOM (CycloneDX 1.5)
-        run: composer sbom
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: sbom
-          path: sbom.cdx.json
-
-  mutation:
-    name: Mutation testing (MSI ≥ 80)
-    runs-on: ubuntu-24.04
-    env:
-      REDIS_HOST: 127.0.0.1
-    services:
-      redis:
-        image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,11 +48,87 @@ jobs:
           coverage: pcov
           tools: none
 
-      - name: Install the locked toolchain
+      - name: Validate composer.json and the committed lock file
+        run: composer validate --strict
+
+      - name: Install the locked runtime
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Infection
-        run: composer infection
+      - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
+        run: |
+          curl -fsSLo kcode.phar "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
+          echo "${KCODE_SHA256}  kcode.phar" | sha256sum -c -
+          sudo install -m 0755 kcode.phar /usr/local/bin/kcode
+
+      - name: Install the toolchain pinned in devkit.php
+        run: kcode init
+
+      - name: Coding standard (PER-CS 3.0)
+        run: composer cs-check
+
+      - name: PHPStan level max (src, tests and tools)
+        run: composer phpstan
+
+      - name: Psalm level 1
+        run: composer psalm
+
+      - name: Complexity budgets (Spec §13)
+        run: composer complexity
+
+      - name: Unit, Redis integration and conformance suites (a skipped test fails the job)
+        run: composer test -- --fail-on-skipped
+
+      - name: Mutation testing (MSI ≥ 80)
+        run: composer mutation
+
+      - name: Security (audit of both locks, secret scan, fail-closed suite)
+        run: composer security
+
+      - name: SBOM (CycloneDX 1.5)
+        run: composer sbom
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+  lowest:
+    name: Tests (PHP 8.5, lowest dependencies)
+    runs-on: ubuntu-24.04
+    services:
+      redis:
+        image: redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 # 7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.5'
+          extensions: redis
+          coverage: none
+          tools: none
+
+      - name: Resolve the lowest versions the constraints allow
+        run: composer update --prefer-lowest --no-interaction --no-progress --prefer-dist
+
+      - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
+        run: |
+          curl -fsSLo kcode.phar "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
+          echo "${KCODE_SHA256}  kcode.phar" | sha256sum -c -
+          sudo install -m 0755 kcode.phar /usr/local/bin/kcode
+
+      - name: Install the toolchain pinned in devkit.php
+        run: kcode init
+
+      - name: The suites (a skipped test fails the job)
+        run: composer test -- --fail-on-skipped
 
   dependency-review:
     name: Dependency review
