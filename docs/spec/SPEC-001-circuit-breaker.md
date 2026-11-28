@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted (implementation); release gate PENDING, see QD-V433-COMPLIANCE |
+| Status | Accepted (implementation); release gate PASS, see QD-V433-COMPLIANCE |
 | Date | 2026-11-27 (revised before the first release) |
 | Component | kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (CI runs 2.11.0 and 2.12.1); kariricode/exception ^2.0.2 |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |

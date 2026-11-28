@@ -1,18 +1,24 @@
 # QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0
 
-- **Status: PENDING**
+- **Status: PASS**
 - **Date:** 2026-11-27
 - **Component:** kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (2.12.1 locked, 2.11.0 lowest); kariricode/exception 2.0.2
 - **Standards:** KaririCode Spec V4.3.3 §29.1 (gates) and §32 (supply chain); ARFA 1.3 level 1; OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every gate of §29.1 passes on a local run. The status stays PENDING until
-the blocking item of §5 is closed: a green CI run on GitHub. It turns PASS
-then, and FAIL if a gate fails.
+Every gate of §29.1 passes, locally and in CI: run
+[46086280525](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/46086280525)
+passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
+dependencies, at `b649591`. The status turns FAIL if a gate fails.
 
 ## 1. Gates (Spec V4.3.3 §29.1)
 
-All numbers come from local runs on 2026-11-27 (§2), not from CI.
+The numbers come from local runs on 2026-11-27 (§2). CI reported the same
+test, analysis, complexity, security and SBOM results. Its mutation step
+ran three threads and reported 490 of 492 mutants killed: the Redis
+integration tests of parallel runs flushed each other's database, which
+killed four equivalent mutants. `composer mutation` now runs one thread
+(ADR-005), and the figures below are one-thread figures.
 
 | Gate | Command | Budget | Measured | Result |
 |---|---|---|---|---|
@@ -80,21 +86,15 @@ The six survivors change nothing a caller can observe.
 
 ## 5. Open Items
 
-This blocks PASS:
-
-| # | Item | Closes when |
-|---|---|---|
-| 1 | No CI run yet; every number in §1 is local | `KaririCode-PHP/circuit-breaker` exists on GitHub and the workflow passes on `main`, including `--fail-on-skipped` with the Redis service and the lowest-dependency job |
-
-These do not block PASS and are tracked here:
+Nothing blocks PASS. These are tracked here:
 
 | # | Item | Note |
 |---|---|---|
-| 2 | Release tag `v4.0.0` | after item 1; a release created from the GitHub UI is not signed, so the tag is unsigned until it is made with `git tag -s` |
-| 3 | The CB row of CODE-BLOCKS.md in `kariricode/exception` says claimed | moves to released, in that package, once `v4.0.0` is tagged |
-| 4 | Errata E-045 names PER-CS 3.1; PHP-CS-Fixer v3.95.27 ships rule sets up to PER-CS 3.0 | switch `@PER-CS3x0` to the 3.1 set when the fixer ships it |
-| 5 | `docs/security/SECURITY.md` maps ASVS 5.0 by section (V13.3, V13.4, V15.2–V15.4, V16.2, V16.4, V16.5), not by requirement | refine to requirement identifiers |
-| 6 | Consumers still to migrate to `ManualCircuitBreaker` | DataFlow (asynchronous stages), Async (`CircuitBreakerBridge`), ProcessorPipeline (decorators); Observability already types against `Resilience\CircuitBreaker` (SPEC-001 §8) |
+| 1 | Release tag `v4.0.0` | a release created from the GitHub UI is not signed, so the tag is unsigned until it is made with `git tag -s` |
+| 2 | The CB row of CODE-BLOCKS.md in `kariricode/exception` says claimed | moves to released, in that package, once `v4.0.0` is tagged |
+| 3 | Errata E-045 names PER-CS 3.1; PHP-CS-Fixer v3.95.27 ships rule sets up to PER-CS 3.0 | switch `@PER-CS3x0` to the 3.1 set when the fixer ships it |
+| 4 | `docs/security/SECURITY.md` maps ASVS 5.0 by section (V13.3, V13.4, V15.2–V15.4, V16.2, V16.4, V16.5), not by requirement | refine to requirement identifiers |
+| 5 | Consumers still to migrate to `ManualCircuitBreaker` | DataFlow (asynchronous stages), Async (`CircuitBreakerBridge`), ProcessorPipeline (decorators); Observability already types against `Resilience\CircuitBreaker` (SPEC-001 §8) |
 
 ## 6. Reproduce
 

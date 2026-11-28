@@ -37,9 +37,15 @@ Two things changed before the first release:
 
    | Change | Before | Now |
    |---|---|---|
-   | Mutation script | `composer infection` | `composer mutation`, the name the other components use |
+   | Mutation script | `composer infection` | `composer mutation`, the name the other components use, on one thread |
    | `composer check` | every gate but mutation | `cs-check`, `phpstan`, `psalm`, `complexity`, `test` (unit, integration, conformance), `mutation` |
    | `composer security` | audit of one lock | audit of the runtime lock and of `.kcode/composer.lock`, secret scan with its self-test, fail-closed suite |
+
+   Infection runs one thread because the Redis integration tests flush
+   database 15 and the script cache, which the server shares. With three
+   threads, the first CI run let parallel mutant runs fail each other's
+   tests: four equivalent mutants counted as killed (490 of 492 instead of
+   486), which overstates the score and would hide a real survivor.
 
 4. **Shared complexity checker.** `tools/complexity.php` is the ecosystem's.
    It exempts the constructor of a readonly class whose parameters are all

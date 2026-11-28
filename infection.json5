@@ -1,6 +1,9 @@
 {
     "$schema": ".kcode/vendor/infection/infection/resources/schema.json",
-    // KaririCode Spec V4.3.3 §19.4 and §29.1: MSI >= 80%.
+    // KaririCode Spec V4.3.3 §19.4 and §29.1: MSI >= 80%. `composer mutation`
+    // runs one thread: the Redis integration tests flush database 15 and the
+    // script cache, which the server shares, so parallel mutant runs would
+    // fail each other's tests and count equivalent mutants as killed (ADR-005).
     "source": { "directories": ["src"] },
     "timeout": 30,
     "phpUnit": {

@@ -46,7 +46,7 @@
         "complexity": "@php tools/complexity.php",
         "mutation": [
             "Composer\\Config::disableProcessTimeout",
-            "kcode run infection --threads=max --no-progress --show-mutations"
+            "kcode run infection --threads=1 --no-progress --show-mutations"
         ],
         "security": [
             "@composer audit --locked",
