@@ -19,7 +19,7 @@ Two things changed before the first release:
   of its own, and runs the configs a component commits when `devkit.php`
   sets `'root_configs' => true`. kariricode/router, exception,
   async-primitives and the transport packages run their gates this way and
-  share one complexity checker, `kcode complexity`.
+  share one complexity checker, `tools/complexity.php`.
 - `kariricode/contract` 2.11.0 and 2.12.x are on Packagist, so the runtime
   lock can be generated from Packagist alone.
 
