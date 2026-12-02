@@ -30,7 +30,7 @@ Two things changed before the first release:
    3.95.27 and Infection 0.35.5. kcode installs them into `.kcode/`.
 2. **Root configs.** `phpstan.neon`, `psalm.xml`, `phpunit.xml.dist`,
    `infection.json5` and `.php-cs-fixer.dist.php` stay at the root and point
-   into `.kcode/vendor/`. PHPStan analyses `src`, `tests` and `tools`, so
+   into `.kcode/vendor/`. PHPStan analyses `src` and `tests`, so
    the cognitive complexity rule covers the tests too.
 3. **Scripts.** The eight gates of ADR-004 keep their budgets, with three
    changes:
