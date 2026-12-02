@@ -272,7 +272,7 @@ with 7117.
 |---|---|---|
 | Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
 | Conformance alone | `composer test-conformance` | all pass |
-| Static analysis | `composer phpstan` | level max, src, tests and tools |
+| Static analysis | `composer phpstan` | level max, src and tests |
 | Static analysis | `composer psalm` | level 1 |
 | Coding standard | `composer cs-check` | PER-CS 3.0 |
 | Complexity | `composer complexity` | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 |

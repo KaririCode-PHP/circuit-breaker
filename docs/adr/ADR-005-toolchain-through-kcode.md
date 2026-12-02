@@ -1,6 +1,6 @@
 # ADR-005: Quality gates through KaririCode Devkit, with the root configs
 
-- **Status:** Accepted; supersedes ADR-004 in how the tools are installed and run
+- **Status:** Accepted; amended 2026-12-02 (KaririCode Devkit 1.3.1); supersedes ADR-004 in how the tools are installed and run
 - **Date:** 2026-11-27
 - **Component:** kariricode/circuit-breaker 4.0.0
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
@@ -19,7 +19,7 @@ Two things changed before the first release:
   of its own, and runs the configs a component commits when `devkit.php`
   sets `'root_configs' => true`. kariricode/router, exception,
   async-primitives and the transport packages run their gates this way and
-  share one complexity checker, `tools/complexity.php`.
+  share one complexity checker, `kcode complexity`.
 - `kariricode/contract` 2.11.0 and 2.12.x are on Packagist, so the runtime
   lock can be generated from Packagist alone.
 
@@ -47,7 +47,7 @@ Two things changed before the first release:
    tests: four equivalent mutants counted as killed (490 of 492 instead of
    486), which overstates the score and would hide a real survivor.
 
-4. **Shared complexity checker.** `tools/complexity.php` is the ecosystem's.
+4. **Shared complexity checker.** `kcode complexity` is the ecosystem's.
    It exempts the constructor of a readonly class whose parameters are all
    promoted, because that object is the parameter object. Its baseline
    names each accepted breach with a reason, fails on a breach it does not
@@ -61,6 +61,13 @@ Two things changed before the first release:
    versions the constraints allow (`kariricode/contract` 2.11.0,
    `psr/log` 3.0.0). Both jobs run a Redis service pinned by digest and fail
    on a skipped test. Pull requests run dependency review.
+
+Amended 2026-12-02: the complexity check, the secret scan and the SBOM
+run from KaririCode Devkit 1.3.1 (`kcode complexity`, `kcode secret:scan`,
+`kcode sbom`), which ships them since 1.3.0. The copies in `tools/` are
+gone, `tools/complexity-baseline.json` lists the accepted breaches, CI
+pins kcode 1.3.1 by version and SHA-256, and the tool versions pinned in
+`devkit.php` do not change.
 
 ## Alternatives Considered
 
@@ -102,5 +109,5 @@ changed.
 - ADR-004 (the gates and their budgets).
 - kariricode/async-primitives ADR-008 and kariricode/grpc ADR-004 (the same
   move).
-- KaririCode Devkit 1.2.2:
-  https://github.com/KaririCode-PHP/devkit/releases/tag/v1.2.2
+- KaririCode Devkit 1.3.1:
+  https://github.com/KaririCode-PHP/devkit/releases/tag/v1.3.1

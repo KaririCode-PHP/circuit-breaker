@@ -13,7 +13,7 @@ composer sbom        # CycloneDX 1.5 SBOM
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
 installs the tools and runs this repository's configs (ADR-005). Install
-1.2.2 and check it against its published SHA-256. Mutation testing needs
+1.3.1 and check it against its published SHA-256. Mutation testing needs
 PCOV or Xdebug. The Redis integration tests need `ext-redis` and a server
 at `REDIS_HOST`; without one they are skipped locally, and CI fails on a
 skipped test.

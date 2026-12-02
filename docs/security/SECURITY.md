@@ -46,7 +46,7 @@ refining this map to requirement level is an open item of the QD.
 
 | ASVS 5.0 section | How the package meets it | Evidence |
 |---|---|---|
-| V13.3 Secret Management | ships no credentials; the Redis connection and its credentials come from the application | `tools/secret-scan.php` in `composer security` |
+| V13.3 Secret Management | ships no credentials; the Redis connection and its credentials come from the application | `kcode secret:scan` in `composer security` |
 | V13.4 Unintended Information Leakage | messages never repeat rejected values; events carry error classes only | T3 tests |
 | V15.2 Security Architecture and Dependencies | runtime dependencies are `kariricode/contract`, `kariricode/exception` and three PSR interface packages; both locks audited, SBOM generated | `composer audit --locked`, `composer sbom` |
 | V15.3 Defensive Coding | strict types; every value validated at construction; strict codec; no dynamic code evaluation | PHPStan level max, Psalm level 1, tests |
@@ -77,12 +77,12 @@ The Redis test needs `REDIS_HOST`; CI sets it and fails on skipped tests.
 |---|---|
 | `composer.lock` committed (not ignored) | in place: runtime only, resolved from Packagist (ADR-005) |
 | `composer audit --locked` in `composer security` | in place, for the runtime lock and the toolchain lock in `.kcode/` |
-| Toolchain pinned: kcode by version and SHA-256 in CI, the tools in `devkit.php` | in place (kcode 1.2.2) |
+| Toolchain pinned: kcode by version and SHA-256 in CI, the tools in `devkit.php` | in place (kcode 1.3.1) |
 | CycloneDX 1.5 SBOM (`composer sbom`), uploaded by CI | in place |
 | GitHub Actions pinned by commit SHA | in place (`checkout` v7.0.1, `setup-php` 2.37.2, `upload-artifact` v7.0.1, `dependency-review-action` v5.0.0) |
 | Redis service image pinned by digest | in place (`redis:7.4-alpine`) |
 | Dependency review on pull requests | in place |
-| Secret scan with a self-test | in place (`php tools/secret-scan.php --self-test`) |
+| Secret scan with a self-test | in place (`kcode secret:scan --self-test`) |
 | Dist archives without tests, tools or CI (`.gitattributes`) | in place |
 | Signed release tags | pending: release step |
 

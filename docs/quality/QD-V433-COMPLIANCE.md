@@ -11,6 +11,12 @@ Every gate of §29.1 passes, locally and in CI: run
 passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
 dependencies, at `b649591`. The status turns FAIL if a gate fails.
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 The numbers come from local runs on 2026-11-27 (§2). CI reported the same
