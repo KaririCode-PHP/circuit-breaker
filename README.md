@@ -1,15 +1,41 @@
-# KaririCode CircuitBreaker
+# KaririCode Circuit Breaker
 
-Circuit breaker for PHP 8.4. Every process that shares a state store
-(in-memory or Redis) sees one decision per circuit; the breaker implements
-`ManualCircuitBreaker` from `kariricode/contract`, publishes PSR-14 events,
-logs through PSR-3 and reads time from a PSR-20 clock.
+[![CI](https://github.com/KaririCode-PHP/circuit-breaker/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/circuit-breaker/actions/workflows/ci.yml)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-- Version 4.0.0 · PHP ^8.4 · `kariricode/contract` ^2.11 · `kariricode/exception` ^2.0.2
-- ARFA 1.3 Level 1 (P1, P4, P5) · OWASP ASVS 5.0 Level 2 · KaririCode Spec V4.3.3
-- Error codes 7100–7199, prefix CB · MIT
+Circuit breaker with atomic shared state in memory or Redis, manual permits, PSR-14 events and a PSR-20 clock.
 
-## Why
+Every process that shares a state store (in-memory or Redis) sees one decision
+per circuit. The breaker implements `ManualCircuitBreaker` from
+`kariricode/contract`, publishes PSR-14 events, logs through PSR-3 and reads
+time from a PSR-20 clock.
+
+## Contents
+
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [State machine](#state-machine)
+- [Shared state and concurrency](#shared-state-and-concurrency)
+- [Manual permits](#manual-permits)
+- [Events and observability](#events-and-observability)
+- [Store failure policy](#store-failure-policy)
+- [Configuration](#configuration)
+- [Architecture](#architecture)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
 
 A dependency that is failing slowly does more damage than one that is down:
 callers pile up waiting for it. A circuit breaker stops calling it after a
@@ -29,6 +55,16 @@ trial calls probe whether it recovered.
 - **Defined behaviour when the store fails.** `FailOpen` (default) runs the
   call unprotected and logs a warning; `FailClosed` rejects it with 7102.
 
+## Requirements
+
+- PHP ^8.4
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
+- [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
+  ^1.0
+- [psr/log](https://packagist.org/packages/psr/log) ^3.0
+
 ## Installation
 
 ```bash
@@ -39,7 +75,7 @@ composer require kariricode/circuit-breaker
 `kariricode/contract` ^2.11, `kariricode/exception` ^2.0.2 and the PSR
 interfaces only.
 
-## Quick Start
+## Usage
 
 ```php
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
@@ -68,7 +104,7 @@ try {
 it. Catch the contract type, `CallNotPermittedException`, so the calling
 code does not depend on this package.
 
-## State Machine
+## State machine
 
 ```text
 CLOSED ────(failureThreshold consecutive failures)────▶ OPEN
@@ -92,7 +128,7 @@ HALF_OPEN ─(one failure, or window > recoveryTimeout)─▶ OPEN
 
 SPEC-001 §3 has the full transition table.
 
-## Shared State and Concurrency
+## Shared state and concurrency
 
 `StateStore` has two operations: `load()` returns the snapshot and its
 version, `compareAndSet(name, expectedVersion, next)` writes only while the
@@ -113,7 +149,7 @@ one Lua script, which Redis runs atomically. Under coroutine runtimes
 (Spec V4.3.3 §12, errata E-029). Hosts that share a store compare times
 taken on different clocks; keep them synchronized (NTP).
 
-## Manual Permits
+## Manual permits
 
 `execute()` is the whole protocol in one call. Callers that cannot hand the
 call to `execute()` (a decorator that puts a rate limit between admission
@@ -147,7 +183,7 @@ returns null. Settling a permit twice fails with 7131, settling it with
 another breaker with 7130; `canSettle($permit)` answers the same question
 without throwing (Spec V4.3.3 §8.5).
 
-## Events and Observability
+## Events and observability
 
 | Event | Fields | Published when |
 |---|---|---|
@@ -164,7 +200,7 @@ listener that throws is logged at error and never changes the call's
 outcome. Transitions are logged at warning (to Open) or info, with the
 context `circuit`, `from`, `to` and `epoch`.
 
-## Store Failure Policy
+## Store failure policy
 
 | Policy | Store unreachable at admission | Outcome of that call |
 |---|---|---|
@@ -176,58 +212,6 @@ caller always receives the operation's own result or exception. `FailOpen`
 is the default because the breaker protects the availability of a
 dependency; it is not an access control. When the protected call is itself
 a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).
-
-## Error Codes
-
-| Code | `CbCode` case | Exception and factory | Family | Meaning |
-|---|---|---|---|---|
-| 7100 | `CircuitOpen` | `CircuitOpenException::circuitOpen` | Runtime | circuit Open |
-| 7101 | `TrialsExhausted` | `CircuitOpenException::trialsExhausted` | Runtime | half-open, every trial in flight |
-| 7102 | `StateUnavailable` | `CircuitOpenException::stateUnavailable` | Runtime | store unreachable under `FailClosed` |
-| 7110 | `InvalidCircuitName` | `ConfigurationException::invalidCircuitName` | Configuration | name outside `[A-Za-z0-9._-]{1,64}` |
-| 7111 | `InvalidFailureThreshold` | `ConfigurationException::invalidFailureThreshold` | Configuration | threshold below 1 |
-| 7112 | `InvalidRecoveryTimeout` | `ConfigurationException::invalidRecoveryTimeout` | Configuration | outside (0, 86400] s, or NaN |
-| 7113 | `InvalidHalfOpenMaxAttempts` | `ConfigurationException::invalidHalfOpenMaxAttempts` | Configuration | outside [1, 1000] |
-| 7114 | `InvalidIgnoredException` | `ConfigurationException::invalidIgnoredException` | Configuration | not a Throwable class name |
-| 7115 | `RegistryCapacityExceeded` | `ConfigurationException::registryCapacityExceeded` | Configuration | registry full |
-| 7116 | `ConflictingConfiguration` | `ConfigurationException::conflictingConfiguration` | Configuration | circuit exists with other rules |
-| 7117 | `InvalidBinding` | `ConfigurationException::invalidBinding` | Configuration | container entry of the wrong type |
-| 7118 | `InvalidRegistryCapacity` | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
-| 7119 | `InvalidStoreTtl` | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
-| 7120 | `StoreUnavailable` | `StateStoreException::unavailable` | Runtime | store unreachable |
-| 7121 | `CorruptedSnapshot` | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
-| 7122 | `ContentionExceeded` | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
-| 7123 | `UnexpectedReply` | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
-| 7130 | `ForeignPermit` | `PermitException::foreignPermit` | Validation | permit of another breaker |
-| 7131 | `AlreadySettled` | `PermitException::alreadySettled` | Validation | permit settled twice |
-
-Families are the `kariricode/contract` 2.11 exception families; an edge maps
-them without knowing this package. The exceptions extend the
-`kariricode/exception` base of their family, and `$e->errorCode` is the
-`CbCode` case (ADR-006). Messages start with the code (`[CB_7110] …`) and
-never repeat a rejected value (Spec V4.3.3 errata E-047). Codes are stable
-API; message wording is not.
-
-## Architecture
-
-```text
-src/
-├── Configuration/  CircuitBreakerConfig, CircuitInfrastructure
-├── Contract/       StateStore (versioned compare-and-set)
-├── Core/           CircuitBreaker, CircuitStateMachine, CallPermit, CircuitBreakerRegistry, SystemClock
-├── Enum/           CircuitState, StoreFailurePolicy
-├── Event/          six final readonly events
-├── Exception/      CbCode and four exceptions on the kariricode/exception bases
-├── Provider/       CircuitBreakerServiceProvider (kariricode/contract DI)
-├── Storage/        InMemoryStateStore, RedisStateStore, SnapshotCodec
-└── ValueObject/    CircuitName, CircuitSnapshot, VersionedSnapshot, Admission
-```
-
-The package depends on `kariricode/contract` and PSR interfaces, never on
-the framework. Consumers type against the contract: Observability against
-`Resilience\CircuitBreaker`; DataFlow (asynchronous stages), Async and
-ProcessorPipeline (decorators) against `Resilience\ManualCircuitBreaker`.
-SPEC-001 §8 lists what each one changes.
 
 ## Configuration
 
@@ -266,7 +250,71 @@ and `LoggerInterface` from the container when bound; a missing `StateStore`
 falls back to `InMemoryStateStore` with a warning, and a wrong type fails
 with 7117.
 
-## Quality Gates
+## Architecture
+
+```text
+src/
+├── Configuration/  CircuitBreakerConfig, CircuitInfrastructure
+├── Contract/       StateStore (versioned compare-and-set)
+├── Core/           CircuitBreaker, CircuitStateMachine, CallPermit, CircuitBreakerRegistry, SystemClock
+├── Enum/           CircuitState, StoreFailurePolicy
+├── Event/          six final readonly events
+├── Exception/      CbCode and four exceptions on the kariricode/exception bases
+├── Provider/       CircuitBreakerServiceProvider (kariricode/contract DI)
+├── Storage/        InMemoryStateStore, RedisStateStore, SnapshotCodec
+└── ValueObject/    CircuitName, CircuitSnapshot, VersionedSnapshot, Admission
+```
+
+The package depends on `kariricode/contract` and PSR interfaces, never on
+the framework. Consumers type against the contract: Observability against
+`Resilience\CircuitBreaker`; DataFlow (asynchronous stages), Async and
+ProcessorPipeline (decorators) against `Resilience\ManualCircuitBreaker`.
+SPEC-001 §8 lists what each one changes.
+
+## Errors
+
+| Code | `CbCode` case | Exception and factory | Family | Meaning |
+|---|---|---|---|---|
+| 7100 | `CircuitOpen` | `CircuitOpenException::circuitOpen` | Runtime | circuit Open |
+| 7101 | `TrialsExhausted` | `CircuitOpenException::trialsExhausted` | Runtime | half-open, every trial in flight |
+| 7102 | `StateUnavailable` | `CircuitOpenException::stateUnavailable` | Runtime | store unreachable under `FailClosed` |
+| 7110 | `InvalidCircuitName` | `ConfigurationException::invalidCircuitName` | Configuration | name outside `[A-Za-z0-9._-]{1,64}` |
+| 7111 | `InvalidFailureThreshold` | `ConfigurationException::invalidFailureThreshold` | Configuration | threshold below 1 |
+| 7112 | `InvalidRecoveryTimeout` | `ConfigurationException::invalidRecoveryTimeout` | Configuration | outside (0, 86400] s, or NaN |
+| 7113 | `InvalidHalfOpenMaxAttempts` | `ConfigurationException::invalidHalfOpenMaxAttempts` | Configuration | outside [1, 1000] |
+| 7114 | `InvalidIgnoredException` | `ConfigurationException::invalidIgnoredException` | Configuration | not a Throwable class name |
+| 7115 | `RegistryCapacityExceeded` | `ConfigurationException::registryCapacityExceeded` | Configuration | registry full |
+| 7116 | `ConflictingConfiguration` | `ConfigurationException::conflictingConfiguration` | Configuration | circuit exists with other rules |
+| 7117 | `InvalidBinding` | `ConfigurationException::invalidBinding` | Configuration | container entry of the wrong type |
+| 7118 | `InvalidRegistryCapacity` | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
+| 7119 | `InvalidStoreTtl` | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
+| 7120 | `StoreUnavailable` | `StateStoreException::unavailable` | Runtime | store unreachable |
+| 7121 | `CorruptedSnapshot` | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
+| 7122 | `ContentionExceeded` | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
+| 7123 | `UnexpectedReply` | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
+| 7130 | `ForeignPermit` | `PermitException::foreignPermit` | Validation | permit of another breaker |
+| 7131 | `AlreadySettled` | `PermitException::alreadySettled` | Validation | permit settled twice |
+
+Families are the `kariricode/contract` 2.11 exception families; an edge maps
+them without knowing this package. The exceptions extend the
+`kariricode/exception` base of their family, and `$e->errorCode` is the
+`CbCode` case (ADR-006). Messages start with the code (`[CB_7110] …`) and
+never repeat a rejected value (Spec V4.3.3 errata E-047). Codes are stable
+API; message wording is not.
+
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | CB 7100–7199 |
+
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
 
 | Gate (Spec V4.3.3 §29.1) | Command | Budget |
 |---|---|---|
@@ -288,6 +336,29 @@ CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup;
 measured results and open items are in
 [docs/quality/QD-V433-COMPLIANCE.md](docs/quality/QD-V433-COMPLIANCE.md).
 
+## Documentation
+
+- [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
+- [Architecture decision records](docs/adr) (6)
+- [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [Documentation](docs/README.md)
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/circuit-breaker/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) © Walmir Silva
