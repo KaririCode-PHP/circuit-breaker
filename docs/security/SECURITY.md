@@ -40,20 +40,26 @@ the application must guard.
 
 ## ASVS 5.0
 
-Mapped by section, for the sections that apply to a library without HTTP,
-sessions or user data. Requirement-level identifiers are not listed yet;
-refining this map to requirement level is an open item of the QD.
+Mapped by requirement (refined from the section map on 2026-12-07), for the
+requirements that apply to a library without HTTP, sessions or user data.
+ASVS verifies applications, so each row names what the package does and
+what stays with the application. Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
 
-| ASVS 5.0 section | How the package meets it | Evidence |
-|---|---|---|
-| V13.3 Secret Management | ships no credentials; the Redis connection and its credentials come from the application | `kcode secret:scan` in `composer security` |
-| V13.4 Unintended Information Leakage | messages never repeat rejected values; events carry error classes only | T3 tests |
-| V15.2 Security Architecture and Dependencies | runtime dependencies are `kariricode/contract`, `kariricode/exception` and three PSR interface packages; both locks audited, SBOM generated | `composer audit --locked`, `composer sbom` |
-| V15.3 Defensive Coding | strict types; every value validated at construction; strict codec; no dynamic code evaluation | PHPStan level max, Psalm level 1, tests |
-| V15.4 Safe Concurrency | versioned compare-and-set; one atomic Lua script; bounded retries; connection per coroutine | `CircuitBreakerTest`, Redis integration tests |
-| V16.2 General Logging | PSR-3 records with structured context (`circuit`, `code`, `exception`; `from`, `to`, `epoch` for transitions) | `CircuitBreakerTest` (listener and store-failure logs), `CircuitBreakerServiceProviderTest` (transition log) |
-| V16.4 Log Protection | names restricted to a safe alphabet; identifiers JSON-quoted with control characters escaped (`quote()` of the `kariricode/exception` base) | T2 tests |
-| V16.5 Error Handling | defined store failure policy; recording an outcome never throws; listener failures contained and logged | fail-closed suite, `CircuitBreakerTest` |
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.5.2 safe deserialization | 2 | `SnapshotCodec` accepts only a flat format-1 JSON object (depth 2) with typed, non-negative fields consistent with the state; anything else is 7121; a connection that serializes values is refused (7123) | — | `SnapshotCodecTest`, `RedisStateStoreTest` |
+| V2.2.1 input validation | 1 | circuit names are 1–64 characters from `[A-Za-z0-9._-]`, anchored with `\z` (7110) | — | `CircuitNameTest` (seeded property test included) |
+| V13.3.1 secrets management | 2 | ships no credentials: the Redis connection and its credentials come from the application | keep the Redis credentials in a secret store | `kcode secret:scan` in `composer security` |
+| V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5; both locks audited | keep the application's own inventory | `composer audit --locked`, `composer sbom` |
+| V15.2.2 resource-demanding functionality | 2 | `CircuitBreakerRegistry` holds 256 circuits by default and 4096 at most (7115), so request data used as names cannot exhaust memory, Redis keys or metric series; compare-and-set gives up after 16 attempts (7122) | never derive circuit names from unbounded request data | `CircuitBreakerRegistryTest`, `losingSixteenRacesInARowIsAStoreFailure` |
+| V15.4.2, V15.4.3 atomic checks, bounded retries | 3 | state changes are one versioned compare-and-set in an atomic Lua script, retried a bounded number of times; beyond the level 2 target | use one Redis connection per coroutine, or a pool | `CircuitBreakerTest`, Redis integration tests |
+| V16.2.1, V16.2.4 log metadata and format | 2 | PSR-3 records with structured context: `circuit`, `code`, `exception`, and `from`, `to`, `epoch` for transitions | — | `CircuitBreakerTest`, `CircuitBreakerServiceProviderTest` |
+| V16.3.4 security control failures logged | 2 | a store failure is logged as an error under `FailClosed` and as a warning under `FailOpen`; listener failures are contained and logged | — | fail-closed suite, `CircuitBreakerTest` |
+| V16.4.1 log injection | 2 | names cannot carry control characters, and identifiers in messages are JSON-quoted with control characters escaped (`quote()` of the `kariricode/exception` base) | — | `CircuitNameTest` |
+| V16.5.1 generic error messages | 2 | messages state the rule, never the rejected value (E-047); `CallFailed` carries the error class, never its message | — | `ExceptionFamiliesTest`, `ArfaConformanceTest` |
+| V16.5.2 external resource failures | 2 | the package itself: calls to a dependency that keeps failing are rejected until it recovers | wrap calls to external resources | `CircuitBreakerTest` |
+| V16.5.3 fail securely | 2 | the store failure policy is explicit; under `FailClosed` a store outage, a corrupted entry or endless contention rejects the call; recording an outcome never throws | choose `FailClosed` where the protected call must not run unprotected | fail-closed suite (below) |
 
 ## Fail-Closed Suite
 

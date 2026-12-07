@@ -99,7 +99,7 @@ Nothing blocks PASS. These are tracked here:
 | 1 | Release tag `v4.0.0` | a release created from the GitHub UI is not signed, so the tag is unsigned until it is made with `git tag -s` |
 | 2 | The CB row of CODE-BLOCKS.md in `kariricode/exception` says claimed | moves to released, in that package, once `v4.0.0` is tagged |
 | 3 | Errata E-045 names PER-CS 3.1; PHP-CS-Fixer v3.95.27 ships rule sets up to PER-CS 3.0 | switch `@PER-CS3x0` to the 3.1 set when the fixer ships it |
-| 4 | `docs/security/SECURITY.md` maps ASVS 5.0 by section (V13.3, V13.4, V15.2–V15.4, V16.2, V16.4, V16.5), not by requirement | refine to requirement identifiers |
+| 4 | `docs/security/SECURITY.md` maps ASVS 5.0 by section (V13.3, V13.4, V15.2–V15.4, V16.2, V16.4, V16.5), not by requirement; resolved on 2026-12-07: the map lists requirement identifiers | — |
 | 5 | Consumers still to migrate to `ManualCircuitBreaker` | DataFlow (asynchronous stages), Async (`CircuitBreakerBridge`), ProcessorPipeline (decorators); Observability already types against `Resilience\CircuitBreaker` (SPEC-001 §8) |
 
 ## 6. Reproduce
