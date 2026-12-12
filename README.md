@@ -27,6 +27,7 @@ time from a PSR-20 clock.
 - [Store failure policy](#store-failure-policy)
 - [Configuration](#configuration)
 - [Architecture](#architecture)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -281,6 +282,13 @@ the framework. Consumers type against the contract: Observability against
 `Resilience\CircuitBreaker`; DataFlow (asynchronous stages), Async and
 ProcessorPipeline (decorators) against `Resilience\ManualCircuitBreaker`.
 SPEC-001 §8 lists what each one changes.
+
+## Limits
+
+- Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
+- Timeouts use each host's clock: clock skew between hosts shifts when a circuit half-opens ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
+- `recoveryTimeout` is also the trial window: it must be longer than the protected operation's own timeout, or slow trials are discarded ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+- A call admitted just before a transition has its outcome ignored ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 
 ## Errors
 
