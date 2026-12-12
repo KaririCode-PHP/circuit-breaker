@@ -6,12 +6,17 @@ namespace KaririCode\CircuitBreaker\Configuration;
 
 use KaririCode\CircuitBreaker\Enum\StoreFailurePolicy;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
+use KaririCode\Exception\Category;
 use Throwable;
 
 /**
  * Trip and recovery rules of one circuit: how many consecutive failures
  * open it, how long it stays open, how many trial calls probe recovery,
  * which errors never count, and what to do while the state store is down.
+ * By default a fault the caller can act on never counts: its category, as
+ * kariricode/exception reads it, says that the dependency answered
+ * (Validation, Protocol, NotFound, Unauthenticated, PermissionDenied,
+ * Conflict, ResourceExhausted; ADR-007).
  *
  * Preconditions: failureThreshold ≥ 1; recoveryTimeout in (0, 86400]
  * seconds and not NaN; halfOpenMaxAttempts in [1, 1000]; ignoredExceptions
@@ -34,9 +39,10 @@ use Throwable;
  *         ignoredExceptions: [InvalidArgumentException::class],
  *     );
  *
- * References: ADR-002 (trigger and trial permits); Resilience4j,
- * "CircuitBreaker" (permittedNumberOfCallsInHalfOpenState,
- * ignoreExceptions).
+ * References: ADR-002 (trigger and trial permits); ADR-007 (client faults
+ * do not count); Resilience4j, "CircuitBreaker"
+ * (permittedNumberOfCallsInHalfOpenState, ignoreExceptions); KaririCode
+ * Specification ADR-001 (decision 4).
  *
  * @api
  */
@@ -51,6 +57,7 @@ final readonly class CircuitBreakerConfig
      * @param float        $recoveryTimeout     seconds Open lasts; also the half-open window
      * @param int          $halfOpenMaxAttempts trial calls while half-open; all must succeed
      * @param list<string> $ignoredExceptions   Throwable classes counted neither as failure nor success
+     * @param bool         $ignoreClientFaults  a fault the caller can act on counts neither as failure nor success
      */
     public function __construct(
         public int $failureThreshold = 5,
@@ -58,6 +65,7 @@ final readonly class CircuitBreakerConfig
         public int $halfOpenMaxAttempts = 1,
         public array $ignoredExceptions = [],
         public StoreFailurePolicy $storeFailurePolicy = StoreFailurePolicy::FailOpen,
+        public bool $ignoreClientFaults = true,
     ) {
         if ($failureThreshold < 1) {
             throw ConfigurationException::invalidFailureThreshold();
@@ -79,12 +87,14 @@ final readonly class CircuitBreakerConfig
         }
     }
 
+    /** Listed in ignoredExceptions, or a client fault while ignoreClientFaults holds. */
     public function isIgnored(Throwable $error): bool
     {
-        return array_any(
-            $this->ignoredExceptions,
-            static fn(string $class): bool => $error instanceof $class,
-        );
+        return ($this->ignoreClientFaults && Category::of($error)->isClientFault())
+            || array_any(
+                $this->ignoredExceptions,
+                static fn(string $class): bool => $error instanceof $class,
+            );
     }
 
     public function equals(self $other): bool
@@ -93,6 +103,7 @@ final readonly class CircuitBreakerConfig
             && $this->recoveryTimeout === $other->recoveryTimeout
             && $this->halfOpenMaxAttempts === $other->halfOpenMaxAttempts
             && $this->ignoredExceptions === $other->ignoredExceptions
-            && $this->storeFailurePolicy === $other->storeFailurePolicy;
+            && $this->storeFailurePolicy === $other->storeFailurePolicy
+            && $this->ignoreClientFaults === $other->ignoreClientFaults;
     }
 }

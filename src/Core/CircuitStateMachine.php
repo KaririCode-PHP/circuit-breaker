@@ -88,7 +88,8 @@ final readonly class CircuitStateMachine
     }
 
     /**
-     * Exception listed in ignoredExceptions: neither failure nor success.
+     * An ignored failure (CircuitBreakerConfig::isIgnored()): neither
+     * failure nor success.
      * While half-open the trial permit is handed back for another call.
      */
     public function afterIgnoredFailure(CircuitSnapshot $current, int $permitEpoch, float $now): CircuitSnapshot

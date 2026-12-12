@@ -9,6 +9,10 @@ use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Enum\StoreFailurePolicy;
 use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\ConfigurationException;
+use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Contract\Exception\Validation;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +35,27 @@ final class CircuitBreakerConfigTest extends TestCase
         self::assertSame(1, $config->halfOpenMaxAttempts);
         self::assertSame([], $config->ignoredExceptions);
         self::assertSame(StoreFailurePolicy::FailOpen, $config->storeFailurePolicy);
+        self::assertTrue($config->ignoreClientFaults);
+    }
+
+    /** ADR-007: a fault the caller can act on says the dependency answered. */
+    #[Test]
+    public function aClientFaultIsIgnoredUnlessTheCircuitCountsIt(): void
+    {
+        $notFound = new class ('order 42') extends RuntimeException implements NotFound {};
+        $invalid = new class ('bad e-mail') extends RuntimeException implements Validation {};
+        $unavailable = new class ('upstream down') extends RuntimeException implements Runtime {};
+        $misconfigured = new class ('no dsn') extends RuntimeException implements Configuration {};
+        $counting = new CircuitBreakerConfig(ignoreClientFaults: false);
+        $default = new CircuitBreakerConfig();
+
+        self::assertTrue($default->isIgnored($notFound));
+        self::assertTrue($default->isIgnored($invalid));
+        self::assertFalse($default->isIgnored($unavailable));
+        self::assertFalse($default->isIgnored($misconfigured));
+        self::assertFalse($default->isIgnored(new RuntimeException('no family')));
+        self::assertFalse($counting->isIgnored($notFound));
+        self::assertFalse($counting->isIgnored($invalid));
     }
 
     /** @return iterable<string, array{int}> */
@@ -156,6 +181,14 @@ final class CircuitBreakerConfigTest extends TestCase
         self::assertFalse($base->equals(self::config(attempts: 1)));
         self::assertFalse($base->equals(self::config(ignored: [])));
         self::assertFalse($base->equals(self::config(policy: StoreFailurePolicy::FailOpen)));
+        self::assertFalse($base->equals(new CircuitBreakerConfig(
+            failureThreshold: 3,
+            recoveryTimeout: 10.0,
+            halfOpenMaxAttempts: 2,
+            ignoredExceptions: [LogicException::class],
+            storeFailurePolicy: StoreFailurePolicy::FailClosed,
+            ignoreClientFaults: false,
+        )));
     }
 
     #[Test]

@@ -11,6 +11,7 @@ Design records and verification evidence for `kariricode/circuit-breaker`
 | [ADR-004](adr/ADR-004-quality-gates-and-supply-chain.md) | Which gates guard a release and how the supply chain is pinned |
 | [ADR-005](adr/ADR-005-toolchain-through-kcode.md) | Why the tools come from KaririCode Devkit and run the committed configs, and why the lock is committed now |
 | [ADR-006](adr/ADR-006-exceptions-and-the-cb-code-block.md) | How the exceptions sit on the kariricode/exception bases and why the codes live in `CbCode` |
+| [ADR-007](adr/ADR-007-client-faults-do-not-count.md) | Why a fault the caller can act on does not count toward opening the circuit |
 | [SPEC-001](spec/SPEC-001-circuit-breaker.md) | The normative specification: API, transition table, storage protocol, errors, consumers |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Measured gate results against Spec V4.3.3 and what still blocks the release |
 | [SECURITY](security/SECURITY.md) | Threat model, ASVS 5.0 map, fail-closed suite, supply chain, reporting |

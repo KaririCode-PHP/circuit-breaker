@@ -395,7 +395,7 @@ final class ArfaConformanceTest extends TestCase
         $standard = ['Contents', 'Requirements', 'Installation', 'Usage', 'Conformance', 'Development', 'Documentation', 'Security', 'Contributing', 'Changelog', 'License'];
         self::assertSame($standard, array_values(array_intersect($headings[1], $standard)), 'README.md follows the KaririCode README standard');
         $adrs = glob(self::ROOT . '/docs/adr/ADR-*.md') ?: [];
-        self::assertCount(6, $adrs);
+        self::assertCount(7, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

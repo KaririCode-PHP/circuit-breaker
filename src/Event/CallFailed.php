@@ -13,7 +13,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Preconditions: carries the error class only, never its message, which
  * may hold personal data (errata E-047) and would give metric labels
  * unbounded cardinality. isIgnored is true for classes listed in
- * ignoredExceptions, which do not count toward opening the circuit.
+ * ignoredExceptions and, by default, for a fault the caller can act on
+ * (ADR-007): neither counts toward opening the circuit.
  *
  * Thread-safety: immutable.
  *
@@ -21,7 +22,7 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  *
  * Example: `$failures->inc(['circuit' => $event->circuit->value, 'error' => $event->errorClass]);`
  *
- * References: ADR-003; SPEC-001 §6; Spec V4.3.3 errata E-047.
+ * References: ADR-003; ADR-007; SPEC-001 §6; Spec V4.3.3 errata E-047.
  *
  * @api
  */
