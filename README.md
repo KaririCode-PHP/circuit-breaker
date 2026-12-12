@@ -79,6 +79,7 @@ interfaces only.
 ## Usage
 
 ```php
+// illustrative — needs a Redis server and ext-redis
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
 use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
@@ -158,6 +159,7 @@ and the call, an asynchronous flow that finishes later) use the
 `ManualCircuitBreaker` methods and settle each permit exactly once.
 
 ```php
+// illustrative — a stage of your pipeline; $breaker, $stage and $next are its
 $permit = $breaker->tryAcquirePermit();          // null instead of an exception
 
 if ($permit === null) {
@@ -235,6 +237,13 @@ takes a TTL in [86400, 2592000] seconds, default 86400.
 With a container that implements `KaririCode\Contract\DI\BindableContainer`:
 
 ```php
+// illustrative — needs your container and a Redis server
+use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+use KaririCode\CircuitBreaker\Provider\CircuitBreakerServiceProvider;
+use KaririCode\CircuitBreaker\Storage\RedisStateStore;
+use KaririCode\CircuitBreaker\Contract\StateStore;
+
 $container->instance(StateStore::class, new RedisStateStore($redis));
 
 $provider = new CircuitBreakerServiceProvider(
