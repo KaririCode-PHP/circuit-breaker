@@ -195,6 +195,11 @@ All consumers depend on `kariricode/contract` ^2.11 only.
 `?Resilience\CircuitBreaker`; nothing changes. Metrics come from the events:
 
 ```php
+// illustrative — $listeners and $transitions are your application's
+use KaririCode\CircuitBreaker\Event\CallRejected;
+use KaririCode\CircuitBreaker\Event\CallSucceeded;
+use KaririCode\CircuitBreaker\Event\CircuitOpened;
+
 $listeners->on(CircuitOpened::class, fn(CircuitOpened $e) => $transitions->inc(['circuit' => $e->circuit->value, 'to' => 'open']));
 $listeners->on(CallSucceeded::class, fn(CallSucceeded $e) => $latency->observe($e->durationSeconds, ['circuit' => $e->circuit->value]));
 $listeners->on(CallRejected::class, fn(CallRejected $e) => $rejected->inc(['circuit' => $e->circuit->value]));
@@ -221,6 +226,7 @@ settles the permit in the completion callbacks.
 example:
 
 ```php
+// illustrative — a stage of your pipeline
 $permit = $breaker->tryAcquirePermit();
 if ($permit === null) {
     return $this->skip($stage);
@@ -242,6 +248,7 @@ $breaker->recordSuccess($permit);
 with a `Retry-After` header in delay-seconds:
 
 ```php
+// illustrative — the catch branch of the stage above
 catch (CallNotPermittedException $rejected) {
     return $responses->createResponse(503)
         ->withHeader('Retry-After', (string) ($rejected->retryAfterSeconds ?? 1));
