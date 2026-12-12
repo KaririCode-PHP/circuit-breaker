@@ -21,6 +21,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$latency->observe($event->durationSeconds, ['circuit' => $event->circuit->value]);`
  *
  * References: ADR-003; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class CallSucceeded
 {

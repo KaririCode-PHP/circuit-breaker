@@ -35,6 +35,8 @@ use KaririCode\Exception\ConfigurationException as ConfigurationFailure;
  *
  * References: kariricode/exception ConfigurationException (the contract's
  * Configuration family); Spec V4.3.3 §8.4, §8.5 and errata E-047; ADR-006.
+ *
+ * @api
  */
 final class ConfigurationException extends ConfigurationFailure
 {

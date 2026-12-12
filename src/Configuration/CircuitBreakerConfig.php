@@ -37,6 +37,8 @@ use Throwable;
  * References: ADR-002 (trigger and trial permits); Resilience4j,
  * "CircuitBreaker" (permittedNumberOfCallsInHalfOpenState,
  * ignoreExceptions).
+ *
+ * @api
  */
 final readonly class CircuitBreakerConfig
 {

@@ -29,6 +29,8 @@ use Throwable;
  *
  * References: kariricode/exception RuntimeException (the contract's
  * Runtime family); ADR-001; ADR-006; SPEC-001 §5.
+ *
+ * @api
  */
 final class StateStoreException extends RuntimeException
 {

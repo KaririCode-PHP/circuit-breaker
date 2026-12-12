@@ -24,6 +24,8 @@ use Psr\Clock\ClockInterface;
  * Example: `new CircuitInfrastructure(clock: new SystemClock())`
  *
  * References: PHP-FIG PSR-20 (Clock).
+ *
+ * @api
  */
 final readonly class SystemClock implements ClockInterface
 {

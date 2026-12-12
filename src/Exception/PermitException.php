@@ -28,6 +28,8 @@ use KaririCode\Exception\ValidationException;
  * References: kariricode/contract 2.10.0 (ManualCircuitBreaker, settle
  * once); kariricode/exception ValidationException; Spec V4.3.3 §8.1 and
  * §8.5; ADR-006.
+ *
+ * @api
  */
 final class PermitException extends ValidationException
 {

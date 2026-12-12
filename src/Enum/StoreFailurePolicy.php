@@ -20,6 +20,8 @@ namespace KaririCode\CircuitBreaker\Enum;
  *
  * References: ADR-001 (store failure policy, and why FailOpen is not a
  * security path); Spec V4.3.3 §8.3.
+ *
+ * @api
  */
 enum StoreFailurePolicy
 {

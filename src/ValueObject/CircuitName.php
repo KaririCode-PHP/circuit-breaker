@@ -23,6 +23,8 @@ use KaririCode\CircuitBreaker\Exception\ConfigurationException;
  *
  * References: SPEC-001 §2; PHP manual, "PCRE: Anchors" (`$` also matches
  * before a final newline, `\z` does not).
+ *
+ * @api
  */
 final readonly class CircuitName
 {

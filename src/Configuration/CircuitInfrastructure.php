@@ -37,6 +37,8 @@ use Psr\Log\NullLogger;
  *
  * References: PSR-20 (Clock), PSR-14 (Event Dispatcher), PSR-3 (Logger
  * Interface); ADR-001.
+ *
+ * @api
  */
 final readonly class CircuitInfrastructure
 {
