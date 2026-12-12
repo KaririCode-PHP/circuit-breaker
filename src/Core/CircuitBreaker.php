@@ -59,6 +59,8 @@ use Throwable;
  *
  * References: SPEC-001 §2–§6; ADR-001, ADR-002, ADR-003; kariricode/contract
  * 2.10.0 (Resilience\ManualCircuitBreaker); Fowler, "CircuitBreaker" (2014).
+ *
+ * @api
  */
 final readonly class CircuitBreaker implements ManualCircuitBreaker
 {

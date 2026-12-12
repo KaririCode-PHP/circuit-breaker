@@ -22,6 +22,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$logger->info('Probing {circuit}.', ['circuit' => $event->circuit->value]);`
  *
  * References: ADR-002 (trial permits); ADR-003; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class CircuitHalfOpened
 {

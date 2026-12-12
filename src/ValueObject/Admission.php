@@ -19,6 +19,8 @@ namespace KaririCode\CircuitBreaker\ValueObject;
  * Example: `Admission::rejected($snapshot, retryAfterSeconds: 12)`
  *
  * References: ADR-002; RFC 9110 §10.2.3 (Retry-After in whole seconds).
+ *
+ * @api
  */
 final readonly class Admission
 {

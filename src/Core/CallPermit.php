@@ -35,6 +35,8 @@ use KaririCode\Contract\Resilience\CallPermit as CallPermitContract;
  *
  * References: kariricode/contract 2.10.0 (Resilience\CallPermit,
  * Resilience\ManualCircuitBreaker); ADR-002 (epochs).
+ *
+ * @api
  */
 final class CallPermit implements CallPermitContract
 {

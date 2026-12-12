@@ -37,6 +37,8 @@ use Override;
  *
  * References: SPEC-001 §2; OWASP Top 10:2025 (resource exhaustion through
  * unbounded identifiers); ADR-001.
+ *
+ * @api
  */
 final class CircuitBreakerRegistry implements Countable
 {

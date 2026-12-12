@@ -36,6 +36,8 @@ use Throwable;
  *
  * References: RFC 9110 §15.6.4 (503) and §10.2.3 (Retry-After); ARFA 1.3
  * P4; kariricode/exception RuntimeException; SPEC-001 §7 and §8; ADR-006.
+ *
+ * @api
  */
 final class CircuitOpenException extends RuntimeException implements CallNotPermittedException
 {
