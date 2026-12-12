@@ -33,6 +33,8 @@ use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
  *
  * References: ADR-001; Herlihy, "Wait-free synchronization", ACM TOPLAS
  * 13(1), 1991.
+ *
+ * @api
  */
 interface StateStore
 {

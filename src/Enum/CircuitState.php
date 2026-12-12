@@ -20,6 +20,8 @@ namespace KaririCode\CircuitBreaker\Enum;
  * Example: `$breaker->snapshot()->state === CircuitState::Open`
  *
  * References: SPEC-001 §3; ADR-002.
+ *
+ * @api
  */
 enum CircuitState: string
 {

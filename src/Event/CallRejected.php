@@ -23,6 +23,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$rejected->inc(['circuit' => $event->circuit->value, 'state' => $event->state?->value ?? 'unknown']);`
  *
  * References: ADR-003; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class CallRejected
 {

@@ -23,6 +23,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$opened->inc(['circuit' => $event->circuit->value, 'from' => $event->previous->value]);`
  *
  * References: ADR-003 (events); SPEC-001 §6; PSR-14.
+ *
+ * @api
  */
 final readonly class CircuitOpened
 {

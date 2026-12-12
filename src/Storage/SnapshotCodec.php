@@ -32,6 +32,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
  * Example: `$snapshot = $codec->decode($codec->encode($snapshot), $name);`
  *
  * References: RFC 8259 (JSON); ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 final readonly class SnapshotCodec
 {

@@ -25,6 +25,8 @@ use KaririCode\CircuitBreaker\Enum\CircuitState;
  * Example: `CircuitSnapshot::open(epoch: 3, openedAt: 1767225600.0)`
  *
  * References: ADR-001 (versioned snapshot); ADR-002 (epochs); SPEC-001 §3.
+ *
+ * @api
  */
 final readonly class CircuitSnapshot
 {

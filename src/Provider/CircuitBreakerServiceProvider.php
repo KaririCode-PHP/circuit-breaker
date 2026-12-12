@@ -45,6 +45,8 @@ use Psr\Log\NullLogger;
  *
  * References: kariricode/contract 2.11.0 (DI\ServiceProvider,
  * DI\BindableContainer); Spec V4.3.3 §31.
+ *
+ * @api
  */
 final readonly class CircuitBreakerServiceProvider implements ServiceProvider
 {

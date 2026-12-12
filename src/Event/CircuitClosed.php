@@ -22,6 +22,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$pager->resolve('circuit-' . $event->circuit->value);`
  *
  * References: ADR-003; SPEC-001 §6.
+ *
+ * @api
  */
 final readonly class CircuitClosed
 {

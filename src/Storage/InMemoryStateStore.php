@@ -27,6 +27,8 @@ use Override;
  * Example: `$store = new InMemoryStateStore();`
  *
  * References: ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 final class InMemoryStateStore implements StateStore
 {

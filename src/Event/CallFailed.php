@@ -22,6 +22,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Example: `$failures->inc(['circuit' => $event->circuit->value, 'error' => $event->errorClass]);`
  *
  * References: ADR-003; SPEC-001 §6; Spec V4.3.3 errata E-047.
+ *
+ * @api
  */
 final readonly class CallFailed
 {

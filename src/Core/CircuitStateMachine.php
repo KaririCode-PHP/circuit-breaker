@@ -32,6 +32,8 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
  *
  * References: ADR-002; SPEC-001 §3 (transition table); Nygard, Release It!
  * (2nd ed.), ch. 5.
+ *
+ * @api
  */
 final readonly class CircuitStateMachine
 {

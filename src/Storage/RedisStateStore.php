@@ -49,6 +49,8 @@ use RedisException;
  *
  * References: Redis documentation, "Scripting with Lua" (atomicity, script
  * cache, NOSCRIPT) and "EXPIRE"; ADR-001; SPEC-001 §4.
+ *
+ * @api
  */
 final readonly class RedisStateStore implements StateStore
 {
