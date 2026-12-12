@@ -390,7 +390,10 @@ final class ArfaConformanceTest extends TestCase
     #[Test]
     public function documentationFollowsTheCanonicalLayout(): void
     {
-        self::assertSame(13, preg_match_all('/^## /m', self::document('README.md')), 'README.md must have 13 sections');
+        // The KaririCode README standard: its fixed sections, in this order, around the package's own.
+        preg_match_all('/^## (.+)$/m', self::document('README.md'), $headings);
+        $standard = ['Contents', 'Requirements', 'Installation', 'Usage', 'Conformance', 'Development', 'Documentation', 'Security', 'Contributing', 'Changelog', 'License'];
+        self::assertSame($standard, array_values(array_intersect($headings[1], $standard)), 'README.md follows the KaririCode README standard');
         $adrs = glob(self::ROOT . '/docs/adr/ADR-*.md') ?: [];
         self::assertCount(6, $adrs);
 
