@@ -26,8 +26,8 @@ time from a PSR-20 clock.
 - [Events and observability](#events-and-observability)
 - [Store failure policy](#store-failure-policy)
 - [Configuration](#configuration)
-- [Architecture](#architecture)
 - [Limits](#limits)
+- [Architecture](#architecture)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -267,6 +267,13 @@ and `LoggerInterface` from the container when bound; a missing `StateStore`
 falls back to `InMemoryStateStore` with a warning, and a wrong type fails
 with 7117.
 
+## Limits
+
+- Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
+- Timeouts use each host's clock: clock skew between hosts shifts when a circuit half-opens ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
+- `recoveryTimeout` is also the trial window: it must be longer than the protected operation's own timeout, or slow trials are discarded ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+- A call admitted just before a transition has its outcome ignored ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+
 ## Architecture
 
 ```text
@@ -287,13 +294,6 @@ the framework. Consumers type against the contract: Observability against
 `Resilience\CircuitBreaker`; DataFlow (asynchronous stages), Async and
 ProcessorPipeline (decorators) against `Resilience\ManualCircuitBreaker`.
 SPEC-001 §8 lists what each one changes.
-
-## Limits
-
-- Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
-- Timeouts use each host's clock: clock skew between hosts shifts when a circuit half-opens ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
-- `recoveryTimeout` is also the trial window: it must be longer than the protected operation's own timeout, or slow trials are discarded ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
-- A call admitted just before a transition has its outcome ignored ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 
 ## Errors
 
@@ -332,13 +332,10 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CB 7100–7199 |
-
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Compatibility
 
@@ -346,7 +343,7 @@ The 29 public types tagged `@api` are covered: within 4.x, a release does not re
 
 ## Development
 
-| Gate (Spec V4.3.3 §29.1) | Command | Budget |
+| Gate (Spec 4.6.0 §29.1) | Command | Budget |
 |---|---|---|
 | Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
 | Conformance alone | `composer test-conformance` | all pass |
@@ -357,6 +354,10 @@ The 29 public types tagged `@api` are covered: within 4.x, a release does not re
 | Mutation testing | `composer mutation` | MSI ≥ 80 |
 | Security | `composer security` | audit of the runtime and toolchain locks, secret scan, fail-closed suite |
 
+CI also runs `kcode spec:check`, `kcode perf:audit` and
+`kcode docs:examples:run`, the checks of §29.1 that have no Composer script
+here.
+
 The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit):
 `kcode init` installs the versions pinned in `devkit.php` into `.kcode/`,
 and the scripts run the configs committed at the root (ADR-005).
@@ -364,12 +365,13 @@ and the scripts run the configs committed at the root (ADR-005).
 and mutation testing, which needs PCOV or Xdebug; `composer sbom` writes a
 CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup;
 measured results and open items are in
-[docs/quality/QD-V433-COMPLIANCE.md](docs/quality/QD-V433-COMPLIANCE.md).
+[docs/quality/QD-V460-COMPLIANCE.md](docs/quality/QD-V460-COMPLIANCE.md).
 
 ## Documentation
 
 - [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
 - [Architecture decision records](docs/adr) (7)
+- [QD-V460-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Documentation](docs/README.md)
 
