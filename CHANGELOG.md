@@ -6,6 +6,8 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-12
+
 ### Changed
 
 - A fault the caller can act on no longer counts toward opening the
