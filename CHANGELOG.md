@@ -6,6 +6,24 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-12
+
+### Changed
+
+- A fault the caller can act on no longer counts toward opening the
+  circuit: `CircuitBreakerConfig::isIgnored()` is also true when
+  kariricode/exception classifies the Throwable as Validation, Protocol,
+  NotFound, Unauthenticated, PermissionDenied, Conflict or
+  ResourceExhausted, as KaririCode Specification ADR-001 asks (decision
+  4; ADR-007). Such a failure is neither a failure nor a success, like a
+  class in `ignoredExceptions`.
+- Requires kariricode/exception `^2.1`.
+
+### Added
+
+- `CircuitBreakerConfig::$ignoreClientFaults` (default `true`);
+  `false` keeps counting client faults as failures. `equals()` compares it.
+
 ## [4.0.0] — 2026-11-27
 
 Rewrite after a deep review of 3.1, which was never published. 4.0.0 is not

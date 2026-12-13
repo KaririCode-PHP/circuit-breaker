@@ -42,7 +42,7 @@ Package (namespace `KaririCode\CircuitBreaker`):
 | `Core\CircuitBreakerRegistry` | `get(name, ?config)`, `has()`, `names()`, `count()`; `DEFAULT_CAPACITY = 256` |
 | `Core\CircuitStateMachine` | `admit()`, `afterSuccess()`, `afterFailure()`, `afterIgnoredFailure()`, `release()`, `reset()` |
 | `Contract\StateStore` | `load(CircuitName): VersionedSnapshot`, `compareAndSet(CircuitName, int, CircuitSnapshot): bool` |
-| `Configuration\CircuitBreakerConfig` | `failureThreshold`, `recoveryTimeout`, `halfOpenMaxAttempts`, `ignoredExceptions`, `storeFailurePolicy`; `isIgnored()`, `equals()` |
+| `Configuration\CircuitBreakerConfig` | `failureThreshold`, `recoveryTimeout`, `halfOpenMaxAttempts`, `ignoredExceptions`, `storeFailurePolicy`, `ignoreClientFaults` (ADR-007); `isIgnored()`, `equals()` |
 | `Configuration\CircuitInfrastructure` | `store`, `clock`, `events`, `logger` |
 | `Provider\CircuitBreakerServiceProvider` | `register(BindableContainer)`, `boot()` |
 
@@ -90,7 +90,10 @@ Configuration: threshold `N`, timeout `T`, trial permits `M`. Time `t`.
 | 21 | Open / HalfOpen | reset | — | Closed, epoch + 1 | CircuitClosed |
 
 "Window lapsed" means `t − changedAt > T`. Outcomes while Open are ignored;
-ignored failures while Closed change nothing. Invariants: Closed has
+ignored failures while Closed change nothing. A failure is ignored when its
+class is in `ignoredExceptions` or, while `ignoreClientFaults` holds, when
+kariricode/exception classifies it as a fault the caller can act on
+(ADR-007). Invariants: Closed has
 `p = k = 0` and `f < N`; Open has `f = p = k = 0`; HalfOpen has `f = 0`,
 `k ≤ p ≤ M` and `k < M`; the epoch grows by exactly one per state change; a
 rejection asks for 1 to `ceil(T)` seconds. `CircuitStateMachinePropertyTest`

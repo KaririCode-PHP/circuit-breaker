@@ -122,6 +122,10 @@ HALF_OPEN ─(one failure, or window > recoveryTimeout)─▶ OPEN
   The first call after `recoveryTimeout` becomes the first trial.
 - Half-open admits up to `halfOpenMaxAttempts` calls per trial window and
   rejects the rest with 7101.
+- A fault the caller can act on (Validation, Protocol, NotFound,
+  Unauthenticated, PermissionDenied, Conflict, ResourceExhausted, as
+  kariricode/exception classifies it) is neither a failure nor a success:
+  the dependency answered (ADR-007). `ignoreClientFaults: false` counts it.
 - Exceptions listed in `ignoredExceptions` are neither failures nor
   successes; while half-open they hand the trial permit back.
 - `releasePermit()` hands a half-open trial back when the admitted call
@@ -226,6 +230,7 @@ a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).
 | `recoveryTimeout` | 30.0 | (0, 86400] s | Open duration; also the half-open window |
 | `halfOpenMaxAttempts` | 1 | [1, 1000] | trial permits; all must succeed |
 | `ignoredExceptions` | `[]` | Throwable classes | neither failure nor success |
+| `ignoreClientFaults` | `true` | bool | a fault the caller can act on is neither failure nor success (ADR-007) |
 | `storeFailurePolicy` | `FailOpen` | `FailOpen`, `FailClosed` | behaviour when the store is down |
 
 `recoveryTimeout` must exceed the operation's own timeout, because a trial
@@ -364,7 +369,7 @@ measured results and open items are in
 ## Documentation
 
 - [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
-- [Architecture decision records](docs/adr) (6)
+- [Architecture decision records](docs/adr) (7)
 - [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Documentation](docs/README.md)
 

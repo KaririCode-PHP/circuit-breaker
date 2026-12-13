@@ -34,6 +34,7 @@ use KaririCode\CircuitBreaker\ValueObject\Admission;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
 use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
+use KaririCode\Contract\Exception\NotFound;
 use KaririCode\Contract\Resilience\CallNotPermittedException;
 use KaririCode\Contract\Resilience\CallPermit as CallPermitContract;
 use KaririCode\Contract\Resilience\ManualCircuitBreaker;
@@ -270,6 +271,26 @@ final class CircuitBreakerTest extends TestCase
         ));
         self::assertCount(2, $ignored);
         self::assertSame(InvalidArgumentException::class, $ignored[0]->errorClass);
+    }
+
+    /** ADR-007: the dependency answered "not found"; it is not failing. */
+    #[Test]
+    public function aClientFaultOfTheDependencyDoesNotOpenTheCircuit(): void
+    {
+        $breaker = $this->breaker();
+        $notFound = new class ('order 42') extends \RuntimeException implements NotFound {};
+
+        for ($call = 0; $call < 3; ++$call) {
+            try {
+                $breaker->execute(self::throwing($notFound));
+            } catch (\RuntimeException $caught) {
+                self::assertSame($notFound, $caught);
+            }
+        }
+
+        self::assertSame(CircuitState::Closed, $breaker->snapshot()->state);
+        self::assertSame(0, $breaker->snapshot()->consecutiveFailures);
+        self::assertTrue($this->events->ofType(CallFailed::class)[0]->isIgnored);
     }
 
     // ── Manual permits (kariricode/contract ManualCircuitBreaker) ────────
