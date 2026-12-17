@@ -85,7 +85,7 @@ interfaces only.
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
 use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
-use KaririCode\CircuitBreaker\Storage\RedisStateStore;
+use KaririCode\CircuitBreaker\Core\Storage\RedisStateStore;
 use KaririCode\Contract\Resilience\CallNotPermittedException;
 
 $redis = new Redis();
@@ -246,10 +246,10 @@ With a container that implements `KaririCode\Contract\DI\BindableContainer`:
 ```php
 // illustrative — needs your container and a Redis server
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
-use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
-use KaririCode\CircuitBreaker\Provider\CircuitBreakerServiceProvider;
-use KaririCode\CircuitBreaker\Storage\RedisStateStore;
 use KaririCode\CircuitBreaker\Contract\StateStore;
+use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+use KaririCode\CircuitBreaker\Core\Storage\RedisStateStore;
+use KaririCode\CircuitBreaker\Provider\CircuitBreakerServiceProvider;
 
 $container->instance(StateStore::class, new RedisStateStore($redis));
 
@@ -281,11 +281,11 @@ src/
 ├── Configuration/  CircuitBreakerConfig, CircuitInfrastructure
 ├── Contract/       StateStore (versioned compare-and-set)
 ├── Core/           CircuitBreaker, CircuitStateMachine, CallPermit, CircuitBreakerRegistry, SystemClock
+│   └── Storage/    InMemoryStateStore, RedisStateStore, SnapshotCodec
 ├── Enum/           CircuitState, StoreFailurePolicy
 ├── Event/          six final readonly events
 ├── Exception/      CbCode and four exceptions on the kariricode/exception bases
 ├── Provider/       CircuitBreakerServiceProvider (kariricode/contract DI)
-├── Storage/        InMemoryStateStore, RedisStateStore, SnapshotCodec
 └── ValueObject/    CircuitName, CircuitSnapshot, VersionedSnapshot, Admission
 ```
 
@@ -339,7 +339,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 29 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

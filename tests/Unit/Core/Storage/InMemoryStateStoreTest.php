@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace KaririCode\CircuitBreaker\Tests\Unit\Storage;
+namespace KaririCode\CircuitBreaker\Tests\Unit\Core\Storage;
 
-use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
+use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
 use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
