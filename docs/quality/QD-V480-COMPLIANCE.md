@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/circuit-breaker
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `367453a76b1f74290e042857cd3f4fd8fc63cea9`
-(2026-12-17), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `447b1f46ca18dc110113fcc66290e410eebddba9`
+(2026-12-17), [run 50156765938](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/50156765938), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 5.1.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed here or, where marked CI, runs in CI.
 
@@ -17,13 +17,13 @@ the release.
 |---|---|---|---|---|
 | Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 56 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
-| Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | not run locally: the Redis extension, which Psalm reads the Redis classes from, is missing here | CI |
+| Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | CI |
 | Complexity | `composer complexity` | §13 budgets | 132 methods within the §13 budgets of the Specification 4.8.0; 1 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 29 file(s) in 35 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 29 file(s) in 39 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | circuit-breaker-execute 40,013,092 (opcache) and 33,235,407 (jit), circuit-breaker-reject 36,003,092 (opcache) and 30,615,407 (jit) instructions per steady pass, PHP 8.4.28, +0.00% of the baseline in three runs with `opcache.file_update_protection=0` (local run; ADR-008) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 245 tests, 388693 assertions, 20 skipped | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 1 escaped | pass |
-| Security | `composer security` | no advisory; secret scan clean | no advisory in the runtime lock; the audit of the toolchain lock needs the `.kcode/` that `kcode init` writes | CI |
+| Unit tests | `composer test` | every suite passes; failOn* set | 250 tests, 388789 assertions | pass |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 98%, mutation code coverage 100%, 6 escaped | pass |
+| Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | CI |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
 | Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 6 examples: 0 passed, 0 failed, 6 illustrative not run. | pass |
 
