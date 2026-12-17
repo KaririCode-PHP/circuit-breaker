@@ -30,8 +30,10 @@ use RuntimeException;
 /**
  * Every exception of the package belongs to exactly one family of
  * kariricode/contract, through the kariricode/exception bases, carries a
- * CbCode from 7100–7199 and starts its message with that code; identifiers are quoted so a log line cannot be
- * forged (Spec V4.3.3 §8.4, errata E-047).
+ * CbCode from 7100–7199 and starts its message with that code; identifiers
+ * are quoted so a log line cannot be forged, the store's reply stays out of
+ * the text, and what a handler reads is typed data (Specification 4.8.1 §8.4,
+ * errata E-047; ADR-008).
  */
 #[CoversClass(CbCode::class)]
 #[CoversClass(CircuitOpenException::class)]
@@ -66,9 +68,18 @@ final class ExceptionFamiliesTest extends TestCase
         yield 'invalidRegistryCapacity' => [7118, static fn(): \Throwable => ConfigurationException::invalidRegistryCapacity(4096), Configuration::class];
         yield 'invalidStoreTtl' => [7119, static fn(): \Throwable => ConfigurationException::invalidStoreTtl(86_400, 2_592_000), Configuration::class];
         yield 'unavailable' => [7120, static fn(): \Throwable => StateStoreException::unavailable('payment-api', 'load', $cause), Runtime::class];
-        yield 'corruptedSnapshot' => [7121, static fn(): \Throwable => StateStoreException::corruptedSnapshot('payment-api', 'unknown state'), Runtime::class];
+        yield 'snapshotNotJson' => [7121, static fn(): \Throwable => StateStoreException::snapshotNotJson('payment-api', $cause), Runtime::class];
+        yield 'snapshotFormatUnsupported' => [7121, static fn(): \Throwable => StateStoreException::snapshotFormatUnsupported('payment-api'), Runtime::class];
+        yield 'snapshotStateUnknown' => [7121, static fn(): \Throwable => StateStoreException::snapshotStateUnknown('payment-api'), Runtime::class];
+        yield 'snapshotCounterInvalid' => [7121, static fn(): \Throwable => StateStoreException::snapshotCounterInvalid('payment-api', 'e'), Runtime::class];
+        yield 'snapshotTimestampInvalid' => [7121, static fn(): \Throwable => StateStoreException::snapshotTimestampInvalid('payment-api'), Runtime::class];
+        yield 'snapshotContradictory' => [7121, static fn(): \Throwable => StateStoreException::snapshotContradictory('payment-api'), Runtime::class];
+        yield 'snapshotVersionMalformed' => [7121, static fn(): \Throwable => StateStoreException::snapshotVersionMalformed('payment-api'), Runtime::class];
+        yield 'corruptedSnapshot (deprecated)' => [7121, static fn(): \Throwable => StateStoreException::corruptedSnapshot('payment-api', 'unknown state'), Runtime::class];
         yield 'contentionExceeded' => [7122, static fn(): \Throwable => StateStoreException::contentionExceeded('payment-api', 16), Runtime::class];
-        yield 'unexpectedReply' => [7123, static fn(): \Throwable => StateStoreException::unexpectedReply('HMGET', 'WRONGTYPE'), Runtime::class];
+        yield 'unexpectedReplyTo' => [7123, static fn(): \Throwable => StateStoreException::unexpectedReplyTo('HMGET', 'WRONGTYPE'), Runtime::class];
+        yield 'serializingConnection' => [7123, static fn(): \Throwable => StateStoreException::serializingConnection(), Runtime::class];
+        yield 'unexpectedReply (deprecated)' => [7123, static fn(): \Throwable => StateStoreException::unexpectedReply('HMGET', 'WRONGTYPE'), Runtime::class];
         yield 'foreignPermit' => [7130, static fn(): \Throwable => PermitException::foreignPermit('payment-api'), Validation::class];
         yield 'alreadySettled' => [7131, static fn(): \Throwable => PermitException::alreadySettled('payment-api'), Validation::class];
     }
@@ -142,6 +153,50 @@ final class ExceptionFamiliesTest extends TestCase
         self::assertStringContainsString('"WRONGTYPE\n[CB_7100] forged entry"', $forged->getMessage());
         self::assertStringNotContainsString("\n", $forged->getMessage());
         self::assertStringContainsString("\"api\u{FFFD}\"", $invalidUtf8->getMessage());
+        self::assertSame("api\xff", $invalidUtf8->circuit);
+    }
+
+    #[Test]
+    public function theStoresReplyIsDataNotText(): void
+    {
+        $unexpected = StateStoreException::unexpectedReplyTo('HMGET', "WRONGTYPE\n[CB_7100] forged entry");
+        $serializing = StateStoreException::serializingConnection();
+
+        self::assertSame('[CB_7123] State store gave an unexpected reply to HMGET.', $unexpected->getMessage());
+        self::assertSame(['HMGET', "WRONGTYPE\n[CB_7100] forged entry"], [$unexpected->operation, $unexpected->reply]);
+        self::assertSame('[CB_7123] Redis connection serializes values; set OPT_SERIALIZER to SERIALIZER_NONE.', $serializing->getMessage());
+        self::assertSame(['connection setup', null], [$serializing->operation, $serializing->reply]);
+    }
+
+    #[Test]
+    public function eachCorruptedSnapshotStatesTheRuleItBreaks(): void
+    {
+        self::assertSame(
+            [
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (not a flat JSON object); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (unsupported format); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (unknown state); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (field "e" is not a non-negative integer); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (field "t" is not a non-negative timestamp); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (fields contradict the state); inspect or delete the entry.',
+                '[CB_7121] Stored state of circuit "payment-api" is corrupted (missing or malformed version field); inspect or delete the entry.',
+            ],
+            array_map(
+                static fn(StateStoreException $error): string => $error->getMessage(),
+                [
+                    StateStoreException::snapshotNotJson('payment-api'),
+                    StateStoreException::snapshotFormatUnsupported('payment-api'),
+                    StateStoreException::snapshotStateUnknown('payment-api'),
+                    StateStoreException::snapshotCounterInvalid('payment-api', 'e'),
+                    StateStoreException::snapshotTimestampInvalid('payment-api'),
+                    StateStoreException::snapshotContradictory('payment-api'),
+                    StateStoreException::snapshotVersionMalformed('payment-api'),
+                ],
+            ),
+        );
+        self::assertSame(['payment-api', 'e'], [StateStoreException::snapshotCounterInvalid('payment-api', 'e')->circuit, StateStoreException::snapshotCounterInvalid('payment-api', 'e')->field]);
+        self::assertSame('t', StateStoreException::snapshotTimestampInvalid('payment-api')->field);
+        self::assertSame('payment-api', StateStoreException::corruptedSnapshot('payment-api', 'unknown state')->circuit);
     }
 
     #[Test]
@@ -160,5 +215,26 @@ final class ExceptionFamiliesTest extends TestCase
         self::assertStringContainsString('got stdClass', ConfigurationException::invalidBinding('Psr\Log\LoggerInterface', 'stdClass')->getMessage());
         self::assertStringContainsString('lost 16 consecutive', StateStoreException::contentionExceeded('payment-api', 16)->getMessage());
         self::assertStringContainsString('during load of circuit "payment-api"', StateStoreException::unavailable('payment-api', 'load')->getMessage());
+    }
+
+    #[Test]
+    public function whatAHandlerReadsIsTypedData(): void
+    {
+        $ttl = ConfigurationException::invalidStoreTtl(86_400, 2_592_000);
+        $capacity = ConfigurationException::invalidRegistryCapacity(4096);
+        $binding = ConfigurationException::invalidBinding('Psr\Log\LoggerInterface', 'stdClass');
+        $contention = StateStoreException::contentionExceeded('payment-api', 16);
+        $unavailable = StateStoreException::unavailable('payment-api', 'load');
+
+        self::assertSame(2, ConfigurationException::invalidIgnoredException(2)->position);
+        self::assertSame(256, ConfigurationException::registryCapacityExceeded(256)->capacity);
+        self::assertSame('payment-api', ConfigurationException::conflictingConfiguration('payment-api')->circuit);
+        self::assertSame(['Psr\Log\LoggerInterface', 'stdClass'], [$binding->entryId, $binding->actualType]);
+        self::assertSame([1, 4096], [$capacity->minimum, $capacity->maximum]);
+        self::assertSame([86_400, 2_592_000], [$ttl->minimum, $ttl->maximum]);
+        self::assertSame(['payment-api', 16], [$contention->circuit, $contention->attempts]);
+        self::assertSame(['payment-api', 'load'], [$unavailable->circuit, $unavailable->operation]);
+        self::assertSame('payment-api', PermitException::foreignPermit('payment-api')->circuit);
+        self::assertNull(ConfigurationException::invalidCircuitName()->circuit, 'a rejected name is never data either (E-047)');
     }
 }

@@ -91,7 +91,7 @@ final readonly class RedisStateStore implements StateStore
         }
 
         if (self::serializes($redis->getOption(Redis::OPT_SERIALIZER))) {
-            throw StateStoreException::unexpectedReply('connection setup', 'OPT_SERIALIZER must be SERIALIZER_NONE');
+            throw StateStoreException::serializingConnection();
         }
 
         $this->scriptSha = sha1(self::COMPARE_AND_SET);
@@ -107,7 +107,7 @@ final readonly class RedisStateStore implements StateStore
         }
 
         if (!is_array($fields)) {
-            throw StateStoreException::unexpectedReply('HMGET', $this->lastError());
+            throw StateStoreException::unexpectedReplyTo('HMGET', $this->lastError());
         }
 
         return $this->versioned(
@@ -128,7 +128,7 @@ final readonly class RedisStateStore implements StateStore
             throw StateStoreException::unavailable(circuit: $name->value, operation: 'compare-and-set', previous: $error);
         }
 
-        return $written ?? throw StateStoreException::unexpectedReply('compare-and-set', $this->lastError());
+        return $written ?? throw StateStoreException::unexpectedReplyTo('compare-and-set', $this->lastError());
     }
 
     /**
@@ -161,7 +161,7 @@ final readonly class RedisStateStore implements StateStore
         }
 
         if (!is_string($version) || preg_match(self::VERSION_PATTERN, $version) !== 1 || !is_string($payload)) {
-            throw StateStoreException::corruptedSnapshot($name->value, 'missing or malformed version field');
+            throw StateStoreException::snapshotVersionMalformed($name->value);
         }
 
         return new VersionedSnapshot($this->codec->decode($payload, $name), (int) $version);

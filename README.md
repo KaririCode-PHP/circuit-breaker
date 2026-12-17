@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Circuit breaker with atomic shared state in memory or Redis, manual permits, PSR-14 events and a PSR-20 clock.
 
@@ -313,9 +314,9 @@ SPEC-001 §8 lists what each one changes.
 | 7118 | `InvalidRegistryCapacity` | `ConfigurationException::invalidRegistryCapacity` | Configuration | outside [1, 4096] |
 | 7119 | `InvalidStoreTtl` | `ConfigurationException::invalidStoreTtl` | Configuration | outside [86400, 2592000] s |
 | 7120 | `StoreUnavailable` | `StateStoreException::unavailable` | Runtime | store unreachable |
-| 7121 | `CorruptedSnapshot` | `StateStoreException::corruptedSnapshot` | Runtime | entry does not decode |
+| 7121 | `CorruptedSnapshot` | `StateStoreException::snapshotNotJson`, `snapshotFormatUnsupported`, `snapshotStateUnknown`, `snapshotCounterInvalid`, `snapshotTimestampInvalid`, `snapshotContradictory`, `snapshotVersionMalformed` | Runtime | entry does not decode |
 | 7122 | `ContentionExceeded` | `StateStoreException::contentionExceeded` | Runtime | 16 compare-and-set races lost |
-| 7123 | `UnexpectedReply` | `StateStoreException::unexpectedReply` | Runtime | unknown reply or serializing connection |
+| 7123 | `UnexpectedReply` | `StateStoreException::unexpectedReplyTo`, `serializingConnection` | Runtime | unknown reply or serializing connection |
 | 7130 | `ForeignPermit` | `PermitException::foreignPermit` | Validation | permit of another breaker |
 | 7131 | `AlreadySettled` | `PermitException::alreadySettled` | Validation | permit settled twice |
 
@@ -323,27 +324,29 @@ Families are the `kariricode/contract` 2.11 exception families; an edge maps
 them without knowing this package. The exceptions extend the
 `kariricode/exception` base of their family, and `$e->errorCode` is the
 `CbCode` case (ADR-006). Messages start with the code (`[CB_7110] …`) and
-never repeat a rejected value (Spec V4.3.3 errata E-047). Codes are stable
-API; message wording is not.
+never repeat a rejected value (errata E-047) nor the store's reply; what a
+handler reads, such as the circuit, the wait, a bound or the reply, is a
+typed property of the exception (ADR-008). Codes are stable API; message
+wording is not.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CB 7100–7199 |
 
 ## Compatibility
 
-The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-| Gate (Spec 4.6.0 §29.1) | Command | Budget |
+| Gate (Spec 4.8.1 §29.1) | Command | Budget |
 |---|---|---|
 | Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
 | Conformance alone | `composer test-conformance` | all pass |
@@ -353,10 +356,14 @@ The 29 public types tagged `@api` are covered: within 5.x, a release does not re
 | Complexity | `composer complexity` | cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 |
 | Mutation testing | `composer mutation` | MSI ≥ 80 |
 | Security | `composer security` | audit of the runtime and toolchain locks, secret scan, fail-closed suite |
+| Algorithmic cost | `composer perf-audit` | no finding outside the baseline |
+| Instruction counts | `composer perf-cachegrind` | each lane within 1% of its baseline (§13.4) |
 
-CI also runs `kcode spec:check`, `kcode perf:audit` and
-`kcode docs:examples:run`, the checks of §29.1 that have no Composer script
-here.
+CI also runs `kcode spec:check` and `kcode docs:examples:run`, the checks of
+§29.1 that have no Composer script here. `composer perf-cachegrind` counts
+the instructions of an admitted call and of a rejection with Valgrind, which
+CI does not install, against `tools/quality/devkit-instructions.json`
+(ADR-008).
 
 The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit):
 `kcode init` installs the versions pinned in `devkit.php` into `.kcode/`,
@@ -365,12 +372,13 @@ and the scripts run the configs committed at the root (ADR-005).
 and mutation testing, which needs PCOV or Xdebug; `composer sbom` writes a
 CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup;
 measured results and open items are in
-[docs/quality/QD-V460-COMPLIANCE.md](docs/quality/QD-V460-COMPLIANCE.md).
+[docs/quality/QD-V480-COMPLIANCE.md](docs/quality/QD-V480-COMPLIANCE.md).
 
 ## Documentation
 
 - [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
-- [Architecture decision records](docs/adr) (7)
+- [Architecture decision records](docs/adr) (8)
+- [QD-V480-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Documentation](docs/README.md)

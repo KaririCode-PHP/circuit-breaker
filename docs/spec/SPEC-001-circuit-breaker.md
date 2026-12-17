@@ -172,23 +172,31 @@ Logs (PSR-3): transitions at `warning` (to Open) or `info` (others) with
 | 7118 | InvalidRegistryCapacity | ConfigurationException | invalidRegistryCapacity | Configuration |
 | 7119 | InvalidStoreTtl | ConfigurationException | invalidStoreTtl | Configuration |
 | 7120 | StoreUnavailable | StateStoreException | unavailable | Runtime |
-| 7121 | CorruptedSnapshot | StateStoreException | corruptedSnapshot | Runtime |
+| 7121 | CorruptedSnapshot | StateStoreException | snapshotNotJson, snapshotFormatUnsupported, snapshotStateUnknown, snapshotCounterInvalid, snapshotTimestampInvalid, snapshotContradictory, snapshotVersionMalformed | Runtime |
 | 7122 | ContentionExceeded | StateStoreException | contentionExceeded | Runtime |
-| 7123 | UnexpectedReply | StateStoreException | unexpectedReply | Runtime |
+| 7123 | UnexpectedReply | StateStoreException | unexpectedReplyTo, serializingConnection | Runtime |
 | 7130 | ForeignPermit | PermitException | foreignPermit | Validation |
 | 7131 | AlreadySettled | PermitException | alreadySettled | Validation |
 
 7103–7109, 7124–7129 and 7132–7199 are reserved; `CodeBlockRegistryTest`
 checks the block against CODE-BLOCKS.md of `kariricode/exception` (ADR-006).
 The exceptions extend the `kariricode/exception` bases of their family and
-are built only by their factories; `CircuitOpenException` has a private
-constructor. `$e->errorCode` is the `CbCode` case and `getCode()` its number.
-Messages start with the code (`[CB_7110] …`), quote identifiers with the
-base's `quote()` (JSON, control characters escaped, truncated at 128
-characters) and never repeat a rejected value (errata E-047): invalid
-names, timeouts or classes are described by the rule they broke, a rejected
-ignored-exception entry by its position. Codes are stable API; message
-wording is not.
+are built only by their factories, one per rule, none taking a text;
+`CircuitOpenException` has a private constructor, and the public
+constructors the other three inherited from their base are deprecated
+until 6.0.0. A factory runs `new self` itself, so the exception reports the
+line that threw it (Specification 4.8.1 §8.4, E-074). `$e->errorCode` is the
+`CbCode` case and `getCode()` its number. Messages start with the code
+(`[CB_7110] …`), quote identifiers with the base's `quote()` (JSON, control
+characters escaped, truncated at 128 characters) and never repeat a rejected
+value (errata E-047): invalid names, timeouts or classes are described by
+the rule they broke, a rejected ignored-exception entry by its position.
+The store's reply is never part of a message. What a handler reads is
+typed data: the circuit and the wait of a rejection, the circuit of a
+permit failure, the position, the capacity, the circuit, the container
+entry, the type and the bounds of a configuration failure, and the
+circuit, the operation, the field, the attempts and the reply of a store
+failure (ADR-008). Codes are stable API; message wording is not.
 
 ## 8. Consumer Integration
 

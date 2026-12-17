@@ -199,6 +199,7 @@ final class CircuitBreakerConfigTest extends TestCase
             self::fail('Expected a configuration error.');
         } catch (ConfigurationException $error) {
             self::assertSame('[CB_7114] Ignored exception at position 1 is not the name of a Throwable class.', $error->getMessage());
+            self::assertSame(1, $error->position);
         }
     }
 }

@@ -1,7 +1,7 @@
 # Documentation
 
-Design records and verification evidence for `kariricode/circuit-breaker`
-4.0.0. Start with the README at the repository root for usage.
+Design records and verification evidence for `kariricode/circuit-breaker`.
+Start with the README at the repository root for usage.
 
 | Document | What it answers |
 |---|---|
@@ -12,7 +12,10 @@ Design records and verification evidence for `kariricode/circuit-breaker`
 | [ADR-005](adr/ADR-005-toolchain-through-kcode.md) | Why the tools come from KaririCode Devkit and run the committed configs, and why the lock is committed now |
 | [ADR-006](adr/ADR-006-exceptions-and-the-cb-code-block.md) | How the exceptions sit on the kariricode/exception bases and why the codes live in `CbCode` |
 | [ADR-007](adr/ADR-007-client-faults-do-not-count.md) | Why a fault the caller can act on does not count toward opening the circuit |
+| [ADR-008](adr/ADR-008-specification-4-8-1.md) | How the failures follow Specification 4.8.1 (one rule per named constructor, typed data, rejections built where they are thrown) and what the instruction lanes count |
 | [SPEC-001](spec/SPEC-001-circuit-breaker.md) | The normative specification: API, transition table, storage protocol, errors, consumers |
+| [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 5.1.0 against Specification 4.8.1 |
+| [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 5.0.0 against Specification 4.6.0 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Measured gate results against Spec V4.3.3 and what still blocks the release |
 | [SECURITY](security/SECURITY.md) | Threat model, ASVS 5.0 map, fail-closed suite, supply chain, reporting |
 
