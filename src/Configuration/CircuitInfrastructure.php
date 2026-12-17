@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\CircuitBreaker\Configuration;
 
 use KaririCode\CircuitBreaker\Contract\StateStore;
+use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
 use KaririCode\CircuitBreaker\Core\SystemClock;
-use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;

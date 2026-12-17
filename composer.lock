@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "kariricode/contract",
-            "version": "v2.14.1",
+            "version": "v2.16.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/contract.git",
-                "reference": "2a473c478216598bbae328216ed0ba63363ab80b"
+                "reference": "b6bd6005790a77a810baa8f2f5fef16e311803ea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/contract/zipball/2a473c478216598bbae328216ed0ba63363ab80b",
-                "reference": "2a473c478216598bbae328216ed0ba63363ab80b",
+                "url": "https://api.github.com/repos/KaririCode-PHP/contract/zipball/b6bd6005790a77a810baa8f2f5fef16e311803ea",
+                "reference": "b6bd6005790a77a810baa8f2f5fef16e311803ea",
                 "shasum": ""
             },
             "require": {
@@ -71,20 +71,20 @@
                 "issues": "https://github.com/KaririCode-PHP/contract/issues",
                 "source": "https://github.com/KaririCode-PHP/contract"
             },
-            "time": "2026-12-12T22:59:52+00:00"
+            "time": "2026-12-13T11:47:47+00:00"
         },
         {
             "name": "kariricode/exception",
-            "version": "v2.1.0",
+            "version": "v2.1.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/exception.git",
-                "reference": "d1bf667c242352235b1378d443dcf2bff66a464a"
+                "reference": "4d40c74aa09a96153727cdff9a5e262dbd50807a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/exception/zipball/d1bf667c242352235b1378d443dcf2bff66a464a",
-                "reference": "d1bf667c242352235b1378d443dcf2bff66a464a",
+                "url": "https://api.github.com/repos/KaririCode-PHP/exception/zipball/4d40c74aa09a96153727cdff9a5e262dbd50807a",
+                "reference": "4d40c74aa09a96153727cdff9a5e262dbd50807a",
                 "shasum": ""
             },
             "require": {
@@ -141,7 +141,7 @@
                 "issues": "https://github.com/KaririCode-PHP/exception/issues",
                 "source": "https://github.com/KaririCode-PHP/exception"
             },
-            "time": "2026-12-12T23:14:15+00:00"
+            "time": "2026-12-17T01:39:50+00:00"
         },
         {
             "name": "psr/clock",

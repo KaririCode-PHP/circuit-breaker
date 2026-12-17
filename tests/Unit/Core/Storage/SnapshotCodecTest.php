@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace KaririCode\CircuitBreaker\Tests\Unit\Storage;
+namespace KaririCode\CircuitBreaker\Tests\Unit\Core\Storage;
 
+use KaririCode\CircuitBreaker\Core\Storage\SnapshotCodec;
 use KaririCode\CircuitBreaker\Enum\CircuitState;
 use KaririCode\CircuitBreaker\Exception\CbCode;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
-use KaririCode\CircuitBreaker\Storage\SnapshotCodec;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
 use PHPUnit\Framework\Attributes\CoversClass;

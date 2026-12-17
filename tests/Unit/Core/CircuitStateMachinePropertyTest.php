@@ -6,8 +6,8 @@ namespace KaririCode\CircuitBreaker\Tests\Unit\Core;
 
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Core\CircuitStateMachine;
+use KaririCode\CircuitBreaker\Core\Storage\SnapshotCodec;
 use KaririCode\CircuitBreaker\Enum\CircuitState;
-use KaririCode\CircuitBreaker\Storage\SnapshotCodec;
 use KaririCode\CircuitBreaker\ValueObject\Admission;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;

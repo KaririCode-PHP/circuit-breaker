@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\CircuitBreaker\Tests\Support;
 
 use KaririCode\CircuitBreaker\Contract\StateStore;
+use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
 use KaririCode\CircuitBreaker\Exception\StateStoreException;
-use KaririCode\CircuitBreaker\Storage\InMemoryStateStore;
 use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
 use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;

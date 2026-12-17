@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace KaririCode\CircuitBreaker\Storage;
+namespace KaririCode\CircuitBreaker\Core\Storage;
 
 use JsonException;
 use KaririCode\CircuitBreaker\Enum\CircuitState;

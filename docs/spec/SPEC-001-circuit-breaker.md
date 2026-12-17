@@ -335,7 +335,7 @@ ADR-002).
 | `src/Enum/` | `CircuitState`, `StoreFailurePolicy` |
 | `src/Event/` | `CircuitOpened`, `CircuitHalfOpened`, `CircuitClosed`, `CallRejected`, `CallSucceeded`, `CallFailed` |
 | `src/Exception/` | `CbCode`, `CircuitOpenException`, `ConfigurationException`, `StateStoreException`, `PermitException` |
-| `src/Storage/` | `InMemoryStateStore`, `RedisStateStore`, `SnapshotCodec` |
+| `src/Core/Storage/` | `InMemoryStateStore`, `RedisStateStore`, `SnapshotCodec` |
 | `src/Provider/` | `CircuitBreakerServiceProvider` |
 | `tests/Unit/` | breaker (manual permits, fail-closed group), state machine (property-based), registry, configuration, name, exceptions, codec, in-memory store, clock, provider |
 | `tests/Integration/` | `RedisStateStoreTest` (needs `REDIS_HOST`) |
