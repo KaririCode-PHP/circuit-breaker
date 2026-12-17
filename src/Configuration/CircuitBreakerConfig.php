@@ -80,8 +80,7 @@ final readonly class CircuitBreakerConfig
         }
 
         foreach ($ignoredExceptions as $position => $class) {
-            /** @psalm-suppress DocblockTypeContradiction list<string> is a docblock type, not enforced at runtime */
-            if (!is_string($class) || !is_a(object_or_class: $class, class: Throwable::class, allow_string: true)) {
+            if (!self::isThrowableClass($class)) {
                 throw ConfigurationException::invalidIgnoredException($position);
             }
         }
@@ -105,5 +104,14 @@ final readonly class CircuitBreakerConfig
             && $this->ignoredExceptions === $other->ignoredExceptions
             && $this->storeFailurePolicy === $other->storeFailurePolicy
             && $this->ignoreClientFaults === $other->ignoreClientFaults;
+    }
+
+    /**
+     * Takes mixed: list<string> is a docblock type that PHP does not enforce,
+     * so an entry read from configuration can be anything.
+     */
+    private static function isThrowableClass(mixed $class): bool
+    {
+        return is_string($class) && is_a(object_or_class: $class, class: Throwable::class, allow_string: true);
     }
 }

@@ -172,7 +172,7 @@ final class RedisStateStoreTest extends TestCase
             self::fail('A compare-and-set on a key of another type must fail.');
         } catch (StateStoreException $error) {
             self::assertSame(CbCode::UnexpectedReply->value, $error->getCode());
-            self::assertStringNotContainsString('NOSCRIPT', $error->getMessage());
+            self::assertStringNotContainsString('NOSCRIPT', (string) $error->reply);
         }
 
         self::assertSame($evalCalls, self::callsOf('eval'), 'A script error other than NOSCRIPT must not be resent with EVAL.');
@@ -254,6 +254,7 @@ final class RedisStateStoreTest extends TestCase
             self::fail('A serializing connection would corrupt the Lua arguments.');
         } catch (StateStoreException $refused) {
             self::assertSame(CbCode::UnexpectedReply->value, $refused->getCode());
+            self::assertSame('connection setup', $refused->operation);
         } finally {
             $serializing->close();
         }
@@ -315,7 +316,9 @@ final class RedisStateStoreTest extends TestCase
             self::fail('A key of another type must be reported, never overwritten.');
         } catch (StateStoreException $unexpected) {
             self::assertSame(CbCode::UnexpectedReply->value, $unexpected->getCode());
-            self::assertStringContainsString('WRONGTYPE', $unexpected->getMessage());
+            self::assertSame('compare-and-set', $unexpected->operation);
+            self::assertStringContainsString('WRONGTYPE', (string) $unexpected->reply);
+            self::assertStringNotContainsString('WRONGTYPE', $unexpected->getMessage(), 'the reply is data, not text');
         }
 
         self::assertSame('not a hash', $this->redis->get(self::KEY));

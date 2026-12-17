@@ -137,7 +137,7 @@ final readonly class CircuitBreaker implements ManualCircuitBreaker
 
     // ── kariricode/contract: ManualCircuitBreaker ────────────────────────
 
-    /** A permit, or null when the call is rejected (7100, 7101, 7102); never throws for a rejection. */
+    /** A permit, or null when the call is rejected (7100, 7101, 7102); builds no exception for a rejection. */
     #[Override]
     public function tryAcquirePermit(): ?CallPermit
     {
@@ -146,13 +146,28 @@ final readonly class CircuitBreaker implements ManualCircuitBreaker
         return $outcome instanceof CallPermit ? $outcome : null;
     }
 
-    /** @throws CircuitOpenException 7100, 7101 or 7102 when the call is rejected */
+    /**
+     * The rejection is built here, where it is thrown, so its line is this
+     * one (Specification 4.8.1 §8.4, E-074).
+     *
+     * @throws CircuitOpenException 7100, 7101 or 7102 when the call is rejected
+     */
     #[Override]
     public function acquirePermit(): CallPermit
     {
         $outcome = $this->admit();
 
-        return $outcome instanceof CallPermit ? $outcome : throw $outcome;
+        if ($outcome instanceof CallPermit) {
+            return $outcome;
+        }
+
+        if ($outcome instanceof StateStoreException) {
+            throw CircuitOpenException::stateUnavailable($this->name->value, $outcome);
+        }
+
+        throw $outcome->next->state === CircuitState::HalfOpen
+            ? CircuitOpenException::trialsExhausted($this->name->value, $outcome->retryAfterSeconds)
+            : CircuitOpenException::circuitOpen($this->name->value, $outcome->retryAfterSeconds);
     }
 
     /** @throws PermitException 7130 permit of another breaker, 7131 already settled */
@@ -260,11 +275,12 @@ final readonly class CircuitBreaker implements ManualCircuitBreaker
     // ── Admission ────────────────────────────────────────────────────────
 
     /**
-     * A permit, or the rejection to throw. The exception is built, not
-     * thrown, so tryAcquirePermit() returns null without using exceptions
-     * for control flow.
+     * A permit, or why the call is rejected: the refused admission, or the
+     * store failure that the FailClosed policy turns into a rejection. No
+     * exception is built here: acquirePermit() builds it where it throws it,
+     * and tryAcquirePermit() returns null without one.
      */
-    private function admit(): CallPermit|CircuitOpenException
+    private function admit(): CallPermit|Admission|StateStoreException
     {
         try {
             $admission = $this->commit(
@@ -281,22 +297,21 @@ final readonly class CircuitBreaker implements ManualCircuitBreaker
         return new CallPermit(circuit: $this->name, epoch: $admission->next->epoch, issuedAt: $this->now(), issuer: $this);
     }
 
-    private function reject(Admission $admission): CircuitOpenException
+    /** Announces the refused admission and hands it back as the reason of the rejection. */
+    private function reject(Admission $admission): Admission
     {
-        $state = $admission->next->state;
         $this->dispatch(new CallRejected(
             circuit: $this->name,
-            state: $state,
+            state: $admission->next->state,
             retryAfterSeconds: $admission->retryAfterSeconds,
             occurredAt: $this->now(),
         ));
 
-        return $state === CircuitState::HalfOpen
-            ? CircuitOpenException::trialsExhausted($this->name->value, $admission->retryAfterSeconds)
-            : CircuitOpenException::circuitOpen($this->name->value, $admission->retryAfterSeconds);
+        return $admission;
     }
 
-    private function admitWithoutStore(StateStoreException $failure): CallPermit|CircuitOpenException
+    /** An unprotected permit (FailOpen), or the store failure as the reason of the rejection (FailClosed). */
+    private function admitWithoutStore(StateStoreException $failure): CallPermit|StateStoreException
     {
         if ($this->config->storeFailurePolicy === StoreFailurePolicy::FailClosed) {
             $this->logStoreFailure(
@@ -306,7 +321,7 @@ final readonly class CircuitBreaker implements ManualCircuitBreaker
             );
             $this->dispatch(new CallRejected(circuit: $this->name, state: null, retryAfterSeconds: null, occurredAt: $this->now()));
 
-            return CircuitOpenException::stateUnavailable($this->name->value, $failure);
+            return $failure;
         }
 
         $this->logStoreFailure(

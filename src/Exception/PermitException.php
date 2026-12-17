@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\CircuitBreaker\Exception;
 
+use KaririCode\Exception\ErrorCode;
 use KaririCode\Exception\ValidationException;
+use Throwable;
 
 /**
  * A permit was handed back in a way the settle-once protocol forbids: to a
@@ -17,7 +19,8 @@ use KaririCode\Exception\ValidationException;
  * not logged; CircuitBreaker::canSettle() is the query to check first
  * (Spec V4.3.3 §8.5). Family Validation: the permit is input the caller
  * supplied and can correct, and retry policies do not retry validation
- * failures (ADR-003).
+ * failures (ADR-003). The circuit is also typed data, `$circuit`
+ * (Specification 4.8.1 §8.4; ADR-008).
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -27,28 +30,45 @@ use KaririCode\Exception\ValidationException;
  *
  * References: kariricode/contract 2.10.0 (ManualCircuitBreaker, settle
  * once); kariricode/exception ValidationException; Spec V4.3.3 §8.1 and
- * §8.5; ADR-006.
+ * §8.5; ADR-006; ADR-008.
  *
  * @api
  */
 final class PermitException extends ValidationException
 {
+    /** The circuit of the breaker the permit was handed to. */
+    public private(set) ?string $circuit = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-008).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?Throwable $previous = null)
+    {
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
     public static function foreignPermit(string $circuit): self
     {
-        return new self(
+        $foreign = new self(
             CbCode::ForeignPermit,
             sprintf(
                 'Permit was not issued by the breaker of circuit %s; settle it with the breaker that issued it.',
                 self::quote($circuit),
             ),
         );
+        $foreign->circuit = $circuit;
+
+        return $foreign;
     }
 
     public static function alreadySettled(string $circuit): self
     {
-        return new self(
+        $settled = new self(
             CbCode::AlreadySettled,
             sprintf('Permit of circuit %s was already settled; record each outcome exactly once.', self::quote($circuit)),
         );
+        $settled->circuit = $circuit;
+
+        return $settled;
     }
 }

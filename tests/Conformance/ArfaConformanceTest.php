@@ -335,7 +335,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.6.0', 'error-code-range' => 'CB 7100–7199'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.8.1', 'error-code-range' => 'CB 7100–7199'],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -395,7 +395,7 @@ final class ArfaConformanceTest extends TestCase
         $standard = ['Contents', 'Requirements', 'Installation', 'Usage', 'Conformance', 'Development', 'Documentation', 'Security', 'Contributing', 'Changelog', 'License'];
         self::assertSame($standard, array_values(array_intersect($headings[1], $standard)), 'README.md follows the KaririCode README standard');
         $adrs = glob(self::ROOT . '/docs/adr/ADR-*.md') ?: [];
-        self::assertCount(7, $adrs);
+        self::assertCount(8, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

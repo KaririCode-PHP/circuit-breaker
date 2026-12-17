@@ -80,7 +80,7 @@ final readonly class SnapshotCodec
                 : null,
         };
 
-        return $snapshot ?? throw self::corrupted($circuit, 'fields contradict the state');
+        return $snapshot ?? throw StateStoreException::snapshotContradictory($circuit->value);
     }
 
     /** @return array<mixed> */
@@ -89,11 +89,11 @@ final readonly class SnapshotCodec
         try {
             $decoded = json_decode(json: $payload, associative: true, depth: self::MAX_DEPTH, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $error) {
-            throw StateStoreException::corruptedSnapshot(circuit: $circuit->value, reason: 'not a flat JSON object', previous: $error);
+            throw StateStoreException::snapshotNotJson(circuit: $circuit->value, previous: $error);
         }
 
         if (!is_array($decoded) || ($decoded['fmt'] ?? null) !== self::FORMAT) {
-            throw self::corrupted($circuit, 'unsupported format');
+            throw StateStoreException::snapshotFormatUnsupported($circuit->value);
         }
 
         return $decoded;
@@ -102,20 +102,19 @@ final readonly class SnapshotCodec
     /** @param array<mixed> $fields */
     private static function requiredState(array $fields, CircuitName $circuit): CircuitState
     {
-        return self::state($fields['s'] ?? null) ?? throw self::corrupted($circuit, 'unknown state');
+        return self::state($fields['s'] ?? null) ?? throw StateStoreException::snapshotStateUnknown($circuit->value);
     }
 
     /** @param array<mixed> $fields */
     private static function requiredCounter(array $fields, string $field, CircuitName $circuit): int
     {
-        return self::counter($fields[$field] ?? null)
-            ?? throw self::corrupted($circuit, sprintf('field "%s" is not a non-negative integer', $field));
+        return self::counter($fields[$field] ?? null) ?? throw StateStoreException::snapshotCounterInvalid($circuit->value, $field);
     }
 
     /** @param array<mixed> $fields */
     private static function requiredTimestamp(array $fields, CircuitName $circuit): float
     {
-        return self::timestamp($fields['t'] ?? null) ?? throw self::corrupted($circuit, 'field "t" is not a non-negative timestamp');
+        return self::timestamp($fields['t'] ?? null) ?? throw StateStoreException::snapshotTimestampInvalid($circuit->value);
     }
 
     private static function state(mixed $value): ?CircuitState
@@ -131,10 +130,5 @@ final readonly class SnapshotCodec
     private static function timestamp(mixed $value): ?float
     {
         return (is_int($value) || is_float($value)) && $value >= 0 ? (float) $value : null;
-    }
-
-    private static function corrupted(CircuitName $circuit, string $reason): StateStoreException
-    {
-        return StateStoreException::corruptedSnapshot($circuit->value, $reason);
     }
 }

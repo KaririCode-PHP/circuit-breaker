@@ -6,6 +6,55 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+## [5.1.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-008). Nothing a 5.0
+caller uses is removed.
+
+### Added
+
+- `StateStoreException::snapshotNotJson()`, `snapshotFormatUnsupported()`,
+  `snapshotStateUnknown()`, `snapshotCounterInvalid()`,
+  `snapshotTimestampInvalid()`, `snapshotContradictory()`,
+  `snapshotVersionMalformed()`, `unexpectedReplyTo()` and
+  `serializingConnection()`: one named constructor per rule, none taking a
+  text.
+- Typed failure data: `PermitException::$circuit`;
+  `ConfigurationException::$position`, `$capacity`, `$circuit`, `$entryId`,
+  `$actualType`, `$minimum` and `$maximum`; `StateStoreException::$circuit`,
+  `$operation`, `$field`, `$attempts` and `$reply`.
+- Instruction lanes `circuit-breaker-execute` and `circuit-breaker-reject`,
+  with their baseline in `tools/quality/devkit-instructions.json` and
+  `composer perf-cachegrind` (§13.4). An admitted call counts the same
+  instructions as in 5.0.0; a rejection counts 3.1% fewer, 2.7% under the
+  JIT.
+- `ExceptionShapeTest` and `TestNamesTest` in the conformance suite.
+
+### Changed
+
+- The message of an unexpected reply of the store names the operation and
+  no longer repeats the reply, which is `$reply`; a serializing Redis
+  connection says what to set. The other messages do not change. Messages
+  are not part of the compatibility promise (§32.3).
+- A rejection is built where `acquirePermit()` throws it, and a corrupted
+  snapshot where it is found, so each reports that line (E-074);
+  `tryAcquirePermit()` no longer builds an exception it discards.
+- `CircuitBreakerConfig` checks the ignored exceptions without a
+  `@psalm-suppress` (E-077).
+- One test takes a name without the `test` prefix (§19.8).
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by SHA-256;
+  `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `StateStoreException::corruptedSnapshot()` and `unexpectedReply()`, which
+  take their text from the caller: use the named constructor of the rule.
+  Both go in 6.0.0.
+- The public constructors of `ConfigurationException`, `PermitException`
+  and `StateStoreException`, inherited from their `kariricode/exception`
+  base: each class now declares it with `@deprecated 5.1.0 Private in
+  6.0.0`. Build them through their named constructors.
+
 ## [5.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode
