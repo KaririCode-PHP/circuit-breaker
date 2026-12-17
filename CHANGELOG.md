@@ -24,10 +24,9 @@ names and their code, and only their namespaces change.
   | `KaririCode\CircuitBreaker\Storage\` | `KaririCode\CircuitBreaker\Core\Storage\` |
 
 - The tests mirror the new folders.
-- Every method call, static call and `new` with three or more arguments
-  in `src/` names them (§30): 2 calls, the ext-redis `evalSha()` and
-  `eval()` of `RedisStateStore`, with the parameter names every phpredis
-  6.x declares.
+- `NamedArgumentsTest` keeps §30 on every run; the two ext-redis calls
+  of `RedisStateStore` stay positional, listed in the test with their
+  reason: phpredis and the analysers disagree on their parameter names.
 - The lock moves to kariricode/contract 2.16.0 and kariricode/exception
   2.1.10.
 

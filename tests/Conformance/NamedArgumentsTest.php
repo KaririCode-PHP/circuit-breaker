@@ -26,6 +26,14 @@ final class NamedArgumentsTest extends TestCase
 {
     private const string SOURCE = __DIR__ . '/../../src';
 
+    /**
+     * Calls that stay positional, by file and method: the eval of
+     * RedisStateStore goes to ext-redis, whose parameter names differ
+     * between phpredis and the analysers, so a positional call is the one
+     * every phpredis 6.x accepts.
+     */
+    private const array POSITIONAL = ['Core/Storage/RedisStateStore.php' => ['evalSha', 'eval']];
+
     /** The calls §30 reaches; a function call is left to the style of the function. */
     private const array CALLS = [Node\Expr\MethodCall::class, Node\Expr\NullsafeMethodCall::class, Node\Expr\StaticCall::class, Node\Expr\New_::class];
 
@@ -39,7 +47,7 @@ final class NamedArgumentsTest extends TestCase
             $calls = (new NodeFinder())->findInstanceOf($parser->parse((string) file_get_contents($file)) ?? [], Node\Expr\CallLike::class);
 
             foreach ($calls as $call) {
-                if (!in_array(needle: $call::class, haystack: self::CALLS, strict: true) || $call->isFirstClassCallable()) {
+                if (!in_array(needle: $call::class, haystack: self::CALLS, strict: true) || $call->isFirstClassCallable() || self::positional($relative, $call)) {
                     continue;
                 }
 
@@ -52,6 +60,13 @@ final class NamedArgumentsTest extends TestCase
         }
 
         self::assertSame([], $positional, '§30: name the arguments of every call with three or more');
+    }
+
+    private static function positional(string $relative, Node\Expr\CallLike $call): bool
+    {
+        return $call instanceof Node\Expr\MethodCall
+            && $call->name instanceof Node\Identifier
+            && in_array(needle: $call->name->toString(), haystack: self::POSITIONAL[$relative] ?? [], strict: true);
     }
 
     /**

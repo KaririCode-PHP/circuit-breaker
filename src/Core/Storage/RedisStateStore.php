@@ -133,9 +133,9 @@ final readonly class RedisStateStore implements StateStore
 
     /**
      * True when written, false when the version moved, null for any other
-     * reply. The ext-redis calls name their arguments (§30) with the names
-     * every phpredis 6.x declares, from 6.0.0 on: `script`, `sha1`, `args`
-     * and `num_keys`.
+     * reply. ext-redis calls keep positional arguments: the package supports
+     * every phpredis 6.x, and positional calls do not depend on its
+     * parameter names.
      *
      * @param list<string> $arguments
      *
@@ -144,11 +144,11 @@ final readonly class RedisStateStore implements StateStore
     private function runCompareAndSet(array $arguments): ?bool
     {
         $this->redis->clearLastError();
-        $written = self::written($this->redis->evalSha(sha1: $this->scriptSha, args: $arguments, num_keys: 1));
+        $written = self::written($this->redis->evalSha($this->scriptSha, $arguments, 1));
 
         if ($written === null && str_starts_with($this->redis->getLastError() ?? '', 'NOSCRIPT')) {
             $this->redis->clearLastError();
-            $written = self::written($this->redis->eval(script: self::COMPARE_AND_SET, args: $arguments, num_keys: 1));
+            $written = self::written($this->redis->eval(self::COMPARE_AND_SET, $arguments, 1));
         }
 
         return $written;
