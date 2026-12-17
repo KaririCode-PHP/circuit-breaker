@@ -1,8 +1,8 @@
 # QD-V460-COMPLIANCE: kariricode/circuit-breaker
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-measured runs: the CI run of `main` at `e96f34dc5b5cdd73a11f860bb4282575a708cab8`
-(2026-12-16), [run 49961010185](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/49961010185), on PHP 8.4.28 with KaririCode Devkit
+measured runs: the CI run of `main` at `2a2320ad156cddbd55fead51545ddd9a3a4be8f7`
+(2026-12-17), [run 49969047335](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/49969047335), on PHP 8.4.28 with KaririCode Devkit
 1.8.0 (`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`) and the
 tools locked in `devkit.lock`. The component version is 5.0.0, released
@@ -20,7 +20,7 @@ from this revision.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 120 methods within the §13 budgets of the Specification 4.6.0; 1 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 29 file(s) in 61 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 29 file(s) in 30 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Unit tests | `composer test` | every suite passes; failOn* set | 221 tests, 388604 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 98%, mutation code coverage 100%, 6 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
@@ -32,7 +32,7 @@ PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty
 ## Reproduction
 
 CI repeats every row above on each push to `main` and on each pull request
-([run 49961010185](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/49961010185)).
+([run 49969047335](https://github.com/KaririCode-PHP/circuit-breaker/actions/runs/49969047335)).
 
 ## Not automated
 
