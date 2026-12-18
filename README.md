@@ -268,6 +268,13 @@ and `LoggerInterface` from the container when bound; a missing `StateStore`
 falls back to `InMemoryStateStore` with a warning, and a wrong type fails
 with 7117.
 
+kariricode/framework 6.1 boots `CircuitBreakerServiceProvider` without being told: the
+package declares it under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads it from the installed
+packages. An application that needs another configuration passes its own
+instance to `PackageManifest::providers()`, which takes the place of the
+declared one.
+
 ## Limits
 
 - Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
