@@ -81,7 +81,10 @@
                 "level": 2
             },
             "spec": "4.8.1",
-            "error-code-range": "CB 7100–7199"
+            "error-code-range": "CB 7100–7199",
+            "providers": [
+                "KaririCode\\CircuitBreaker\\Provider\\CircuitBreakerServiceProvider"
+            ]
         },
         "branch-alias": {
             "dev-main": "5.x-dev"
