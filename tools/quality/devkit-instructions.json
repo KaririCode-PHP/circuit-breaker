@@ -3,19 +3,19 @@
     "php_version": "8.4.28",
     "lanes": {
         "circuit-breaker-execute/jit": {
-            "instructions": 33235407,
+            "instructions": 33803405,
             "ratio": null
         },
         "circuit-breaker-execute/opcache": {
-            "instructions": 40013092,
+            "instructions": 40994092,
             "ratio": null
         },
         "circuit-breaker-reject/jit": {
-            "instructions": 30615407,
+            "instructions": 31060405,
             "ratio": null
         },
         "circuit-breaker-reject/opcache": {
-            "instructions": 36003092,
+            "instructions": 36751092,
             "ratio": null
         }
     }

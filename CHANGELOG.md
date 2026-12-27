@@ -13,6 +13,13 @@ Versioning 2.0.0.
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
 
+- Refresh the instruction baseline exclusively from unchanged main
+  `5933d56fa6338153369862c64d23d4a185e1a29e` using the governed
+  DevKit command, PHP 8.4.28 and Valgrind 3.24.0. Same-path A/B
+  measurements are identical for all four lanes; the original baseline
+  no longer reproduces within 1% on this build. The workload, modes,
+  runtime lock and tolerance are unchanged.
+
 ## [5.2.0] - 2026-12-18
 
 ### Added
