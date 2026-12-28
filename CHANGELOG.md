@@ -24,6 +24,13 @@ Versioning 2.0.0.
   no longer reproduces within 1% on this build. The workload, modes,
   runtime lock and tolerance are unchanged.
 
+## [5.2.1] - 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [5.2.0] - 2026-12-18
 
 ### Added
