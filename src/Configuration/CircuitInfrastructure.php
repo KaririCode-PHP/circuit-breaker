@@ -29,11 +29,26 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $infrastructure = new CircuitInfrastructure(
- *         store: new RedisStateStore($redis),
- *         events: $dispatcher,
- *         logger: $logger,
- *     );
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $store = new InMemoryStateStore();
+ * $infrastructure = new CircuitInfrastructure(store: $store);   // RedisStateStore in production
+ *
+ * $config = new CircuitBreakerConfig(failureThreshold: 1);
+ * $first = new CircuitBreaker(CircuitName::of('payment-api'), $config, $infrastructure);
+ * $second = new CircuitBreaker(CircuitName::of('payment-api'), $config, $infrastructure);
+ *
+ * try {
+ *     $first->execute(fn () => throw new RuntimeException('timeout'));
+ * } catch (RuntimeException) {
+ * }
+ * assert($second->isOpen());   // the state is shared through the store
+ * ```
  *
  * References: PSR-20 (Clock), PSR-14 (Event Dispatcher), PSR-3 (Logger
  * Interface); ADR-001.

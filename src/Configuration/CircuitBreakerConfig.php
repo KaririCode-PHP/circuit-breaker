@@ -32,12 +32,17 @@ use Throwable;
  *
  * Example:
  *
- *     $config = new CircuitBreakerConfig(
- *         failureThreshold: 5,
- *         recoveryTimeout: 30,
- *         halfOpenMaxAttempts: 2,
- *         ignoredExceptions: [InvalidArgumentException::class],
- *     );
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ *
+ * $config = new CircuitBreakerConfig(
+ *     failureThreshold: 3,
+ *     ignoredExceptions: [DomainException::class],
+ * );
+ *
+ * assert($config->isIgnored(new DomainException('card declined')));   // the dependency answered
+ * assert(!$config->isIgnored(new RuntimeException('gateway timeout')));
+ * ```
  *
  * References: ADR-002 (trigger and trial permits); ADR-007 (client faults
  * do not count); Resilience4j, "CircuitBreaker"

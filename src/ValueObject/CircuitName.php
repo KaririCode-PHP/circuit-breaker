@@ -19,7 +19,16 @@ use KaririCode\CircuitBreaker\Exception\ConfigurationException;
  *
  * Side effects: none.
  *
- * Example: `$name = CircuitName::of('payment-api');`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $name = CircuitName::of('payment-api');
+ *
+ * assert($name->value === 'payment-api');
+ * assert($name->equals(CircuitName::of('payment-api')));
+ * ```
  *
  * References: SPEC-001 §2; PHP manual, "PCRE: Anchors" (`$` also matches
  * before a final newline, `\z` does not).

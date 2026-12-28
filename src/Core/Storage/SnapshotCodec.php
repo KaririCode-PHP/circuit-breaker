@@ -29,7 +29,19 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
  *
  * Side effects: none.
  *
- * Example: `$snapshot = $codec->decode($codec->encode($snapshot), $name);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\Storage\SnapshotCodec;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $codec = new SnapshotCodec();
+ * $name = CircuitName::of('payment-api');
+ * $open = CircuitSnapshot::open(epoch: 3, openedAt: 1767225600.0);
+ *
+ * assert($codec->decode($codec->encode($open), $name) == $open);
+ * ```
  *
  * References: RFC 8259 (JSON); ADR-001; SPEC-001 §4.
  *

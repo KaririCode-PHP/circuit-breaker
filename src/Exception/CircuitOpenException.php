@@ -30,9 +30,28 @@ use Throwable;
  *
  * Example:
  *
- *     catch (CallNotPermittedException $e) {
- *         return $response->withStatus(503)->withHeader('Retry-After', (string) ($e->retryAfterSeconds ?? 1));
- *     }
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Exception\CbCode;
+ * use KaririCode\CircuitBreaker\Exception\CircuitOpenException;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $config = new CircuitBreakerConfig(failureThreshold: 1);
+ * $breaker = new CircuitBreaker(CircuitName::of('payment-api'), $config);
+ * try {
+ *     $breaker->execute(fn () => throw new RuntimeException('gateway timeout'));
+ * } catch (RuntimeException) {
+ * }
+ *
+ * try {
+ *     $breaker->execute(fn (): string => 'never runs');
+ * } catch (CircuitOpenException $refused) {
+ *     assert($refused->errorCode === CbCode::CircuitOpen);
+ *     assert($refused->retryAfterSeconds > 0);   // for a Retry-After header
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: RFC 9110 §15.6.4 (503) and §10.2.3 (Retry-After); ARFA 1.3
  * P4; kariricode/exception RuntimeException; SPEC-001 §7 and §8; ADR-006.

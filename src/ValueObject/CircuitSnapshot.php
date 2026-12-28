@@ -22,7 +22,17 @@ use KaririCode\CircuitBreaker\Enum\CircuitState;
  *
  * Side effects: none.
  *
- * Example: `CircuitSnapshot::open(epoch: 3, openedAt: 1767225600.0)`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $open = CircuitSnapshot::open(epoch: 3, openedAt: 1767225600.0);
+ *
+ * assert($open->state === CircuitState::Open && $open->consecutiveFailures === 0);
+ * assert(CircuitSnapshot::initial()->state === CircuitState::Closed);
+ * ```
  *
  * References: ADR-001 (versioned snapshot); ADR-002 (epochs); SPEC-001 §3.
  *

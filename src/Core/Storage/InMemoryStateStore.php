@@ -24,7 +24,21 @@ use Override;
  * Side effects: compareAndSet() writes this object's memory when it returns
  * true.
  *
- * Example: `$store = new InMemoryStateStore();`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $store = new InMemoryStateStore();
+ * $name = CircuitName::of('payment-api');
+ * assert($store->load($name)->version === 0);   // a circuit never seen starts closed
+ *
+ * $store->compareAndSet($name, 0, CircuitSnapshot::open(epoch: 1, openedAt: 1767225600.0));
+ * assert($store->load($name)->snapshot->state === CircuitState::Open);
+ * ```
  *
  * References: ADR-001; SPEC-001 §4.
  *

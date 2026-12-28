@@ -21,7 +21,15 @@ use Psr\Clock\ClockInterface;
  *
  * Side effects: reads the system clock.
  *
- * Example: `new CircuitInfrastructure(clock: new SystemClock())`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\SystemClock;
+ *
+ * $now = (new SystemClock())->now();
+ *
+ * assert($now->getTimezone()->getName() === 'UTC');
+ * ```
  *
  * References: PHP-FIG PSR-20 (Clock).
  *

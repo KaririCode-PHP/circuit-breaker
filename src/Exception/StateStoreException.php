@@ -38,7 +38,20 @@ use Throwable;
  *
  * Side effects: none.
  *
- * Example: `catch (StateStoreException $e) { $health->degrade('circuit-store', $e->getCode()); }`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\Storage\SnapshotCodec;
+ * use KaririCode\CircuitBreaker\Exception\StateStoreException;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * try {
+ *     (new SnapshotCodec())->decode('not json', CircuitName::of('payment-api'));
+ * } catch (StateStoreException $refused) {
+ *     assert($refused->circuit === 'payment-api');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: kariricode/exception RuntimeException (the contract's
  * Runtime family); ADR-001; ADR-006; ADR-008; SPEC-001 §5.

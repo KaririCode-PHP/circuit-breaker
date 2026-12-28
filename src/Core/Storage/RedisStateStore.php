@@ -43,9 +43,25 @@ use RedisException;
  *
  * Example:
  *
- *     $redis = new Redis();
- *     $redis->connect('redis', 6379);
- *     $store = new RedisStateStore($redis);
+ * ```php
+ * // illustrative: needs ext-redis and a running Redis server
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Core\Storage\RedisStateStore;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $redis = new \Redis();
+ * $redis->connect('127.0.0.1', 6379);
+ *
+ * $infrastructure = new CircuitInfrastructure(store: new RedisStateStore($redis));
+ * $breaker = new CircuitBreaker(
+ *     CircuitName::of('payment-api'),
+ *     new CircuitBreakerConfig(),
+ *     $infrastructure,
+ * );
+ * $breaker->execute(fn (): string => 'receipt-17');
+ * ```
  *
  * References: Redis documentation, "Scripting with Lua" (atomicity, script
  * cache, NOSCRIPT) and "EXPIRE"; ADR-001; SPEC-001 §4.

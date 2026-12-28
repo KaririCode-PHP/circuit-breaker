@@ -26,7 +26,26 @@ use Throwable;
  *
  * Side effects: none.
  *
- * Example: `$breaker->recordSuccess($permit); $breaker->recordSuccess($permit); // 7131`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Exception\CbCode;
+ * use KaririCode\CircuitBreaker\Exception\PermitException;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $breaker = new CircuitBreaker(CircuitName::of('payment-api'), new CircuitBreakerConfig());
+ * $permit = $breaker->acquirePermit();
+ * $breaker->recordSuccess($permit);
+ *
+ * try {
+ *     $breaker->recordSuccess($permit);   // the outcome is recorded once
+ * } catch (PermitException $refused) {
+ *     assert($refused->errorCode === CbCode::AlreadySettled);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: kariricode/contract 2.10.0 (ManualCircuitBreaker, settle
  * once); kariricode/exception ValidationException; Spec V4.3.3 §8.1 and

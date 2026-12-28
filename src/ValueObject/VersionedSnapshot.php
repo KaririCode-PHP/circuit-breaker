@@ -15,7 +15,20 @@ namespace KaririCode\CircuitBreaker\ValueObject;
  *
  * Side effects: none.
  *
- * Example: `new VersionedSnapshot(CircuitSnapshot::initial(), 0)`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
+ *
+ * $store = new InMemoryStateStore();
+ * $read = $store->load(CircuitName::of('payment-api'));
+ *
+ * assert($read instanceof VersionedSnapshot && $read->version === 0);
+ * assert($read->snapshot->state === CircuitState::Closed);
+ * ```
  *
  * References: ADR-001; Herlihy, "Wait-free synchronization", ACM TOPLAS
  * 13(1), 1991.

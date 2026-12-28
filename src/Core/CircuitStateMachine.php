@@ -28,7 +28,23 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
  *
  * Side effects: none (ARFA 1.3 P1).
  *
- * Example: `$admission = $machine->admit($snapshot, now: 1767225630.0);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitStateMachine;
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $machine = new CircuitStateMachine(new CircuitBreakerConfig(recoveryTimeout: 30));
+ * $open = CircuitSnapshot::open(epoch: 1, openedAt: 1767225600.0);
+ *
+ * $early = $machine->admit($open, now: 1767225610.0);
+ * assert(!$early->isGranted && $early->retryAfterSeconds === 20);
+ *
+ * $later = $machine->admit($open, now: 1767225630.0);
+ * assert($later->isGranted && $later->next->state === CircuitState::HalfOpen);
+ * ```
  *
  * References: ADR-002; SPEC-001 §3 (transition table); Nygard, Release It!
  * (2nd ed.), ch. 5.

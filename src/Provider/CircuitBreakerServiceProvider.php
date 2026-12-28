@@ -39,9 +39,47 @@ use Psr\Log\NullLogger;
  *
  * Example:
  *
- *     $container->instance(StateStore::class, new RedisStateStore($redis));
- *     (new CircuitBreakerServiceProvider())->register($container);
- *     $payments = $container->get(CircuitBreakerRegistry::class)->get('payment-api');
+ * ```php
+ * use KaririCode\CircuitBreaker\Contract\StateStore;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+ * use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
+ * use KaririCode\CircuitBreaker\Provider\CircuitBreakerServiceProvider;
+ * use KaririCode\Contract\DI\BindableContainer;
+ *
+ * $container = new class implements BindableContainer {
+ *     private array $entries = [];
+ *
+ *     public function get(string $id): mixed
+ *     {
+ *         $entry = $this->entries[$id];
+ *
+ *         return $entry instanceof Closure ? $entry($this) : $entry;
+ *     }
+ *
+ *     public function has(string $id): bool
+ *     {
+ *         return isset($this->entries[$id]);
+ *     }
+ *
+ *     public function bind(
+ *         string $abstract,
+ *         callable|string|null $concrete,
+ *         bool $singleton = false,
+ *     ): void {
+ *         $this->entries[$abstract] = $concrete;
+ *     }
+ *
+ *     public function instance(string $abstract, mixed $value): void
+ *     {
+ *         $this->entries[$abstract] = $value;
+ *     }
+ * };
+ * $container->instance(StateStore::class, new InMemoryStateStore());
+ * (new CircuitBreakerServiceProvider())->register($container);
+ *
+ * $registry = $container->get(CircuitBreakerRegistry::class);
+ * assert($registry->get('payment-api')->name->value === 'payment-api');
+ * ```
  *
  * References: kariricode/contract 2.11.0 (DI\ServiceProvider,
  * DI\BindableContainer); Spec V4.3.3 §31.

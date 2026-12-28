@@ -27,11 +27,19 @@ use KaririCode\Contract\Resilience\CallPermit as CallPermitContract;
  *
  * Example:
  *
- *     $permit = $breaker->acquirePermit();
- *     $promise->then(
- *         fn(mixed $value) => $breaker->recordSuccess($permit),
- *         fn(Throwable $error) => $breaker->recordFailure($permit, $error),
- *     );
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $breaker = new CircuitBreaker(CircuitName::of('payment-api'), new CircuitBreakerConfig());
+ *
+ * $permit = $breaker->acquirePermit();   // for a call that finishes later, such as a promise
+ * assert(!$permit->isSettled);
+ *
+ * $breaker->recordSuccess($permit);
+ * assert($permit->isSettled);
+ * ```
  *
  * References: kariricode/contract 2.10.0 (Resilience\CallPermit,
  * Resilience\ManualCircuitBreaker); ADR-002 (epochs).
