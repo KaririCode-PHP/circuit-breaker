@@ -28,6 +28,8 @@ Versioning 2.0.0.
 
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
+- `Contract\StateStore` and the README say that a store must keep the parameter
+  names of the interface, because the breaker calls it with named arguments.
 
 ## [5.2.1] - 2026-12-20
 

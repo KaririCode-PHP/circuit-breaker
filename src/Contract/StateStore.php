@@ -19,6 +19,10 @@ use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
  * never interpret snapshots, so the transition rules live in one place
  * (CircuitStateMachine).
  *
+ * The parameter names are part of the contract: the breaker calls
+ * compareAndSet() with named arguments, so an implementation keeps the
+ * names, or PHP fails the call with "Unknown named parameter".
+ *
  * Thread-safety: compareAndSet() must be atomic among every process that
  * shares the store (one Lua script in Redis; trivially true inside one PHP
  * process).

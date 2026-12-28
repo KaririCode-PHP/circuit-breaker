@@ -231,6 +231,10 @@ version is unchanged. A lost race reloads and decides again, up to 16 times;
 after that the decision is abandoned with 7122 and the store failure policy
 applies.
 
+A store of your own implements both. Keep the parameter names of the interface:
+the breaker calls `compareAndSet()` with named arguments, and a renamed
+parameter fails when the breaker writes.
+
 | Store | Shared by | Use for |
 |---|---|---|
 | `InMemoryStateStore` | one PHP process | CLI tools, tests, one long-running worker |
