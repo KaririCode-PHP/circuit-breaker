@@ -315,7 +315,7 @@ ADR-002).
 | §31 layout | `Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`, `Event`, `Provider`, plus `Enum` and `Storage` | code review |
 | §32 supply chain | committed lock, SBOM, actions pinned by SHA, kcode by SHA-256, audit of both locks, secret scan | conformance; `composer security` |
 | E-040 | no property hooks in readonly classes | conformance |
-| E-044 | `extra.kariricode`: arfa 1.3 level 1, asvs 5.0 level 2, spec 4.3.3 | conformance |
+| E-044 | `extra.kariricode`: arfa 1.3 level 1, asvs 5.0 level 2, spec 4.11.0 | conformance |
 | E-045 | PER-CS 3.0 rule set (no 3.1 set in PHP-CS-Fixer v3.95.27) | `composer cs-check`; gap in QD |
 | E-047 | messages state the rule, never the rejected value | `ExceptionFamiliesTest`, `CircuitNameTest`, `CircuitBreakerConfigTest` |
 
