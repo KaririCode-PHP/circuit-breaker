@@ -16,6 +16,12 @@ Versioning 2.0.0.
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  An application that still needs 2.x stays on 5.2.2, the last release that accepts it; with a range such as
+  `^5.0`, Composer chooses that release.
+- An error whose class implements `DeadlineExceeded` together with `Conflict` or `ResourceExhausted` counts
+  as a failure, so it can open the circuit. Exception 3.0 classifies it as `DeadlineExceeded`; 2.x classified it
+  by the other family, so the breaker ignored it while `ignoreClientFaults` was on, the default. An error of a
+  single family counts as before.
 
 ## [5.2.2] - 2026-12-28
 
