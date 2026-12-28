@@ -347,9 +347,9 @@ ADR-002).
 | `src/Provider/` | `CircuitBreakerServiceProvider` |
 | `tests/Unit/` | breaker (manual permits, fail-closed group), state machine (property-based), registry, configuration, name, exceptions, codec, in-memory store, clock, provider |
 | `tests/Integration/` | `RedisStateStoreTest` (needs `REDIS_HOST`) |
-| `tests/Conformance/` | `ArfaConformanceTest`, `CodeBlockRegistryTest` |
+| `tests/Conformance/` | `ArfaConformanceTest`, `CodeBlockRegistryTest`, `ExceptionShapeTest`, `NamedArgumentsTest`, `ProjectStructureTest`, `TestNamesTest` |
 | `tests/Support/` | test doubles; a `Contract\DI\BindableContainer` for the provider tests |
-| `tools/` | the ecosystem complexity checker and its baseline, secret scan, SBOM writer |
+| `tools/` | the complexity baseline, the instruction lanes and their baseline |
 | `.github/workflows/ci.yml` | gates with mutation testing (PHP 8.4), the suites on the lowest dependencies (PHP 8.5), dependency review; pinned by SHA |
 | `docs/` | this specification, ADR-001–008, the quality records, security |
 
