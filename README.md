@@ -107,7 +107,7 @@ to limit how often a call may run, see
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) `^2.1 || ^3.0`
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) `^3.0`
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
   ^1.0
@@ -120,7 +120,7 @@ composer require kariricode/circuit-breaker
 ```
 
 `RedisStateStore` needs `ext-redis` (phpredis 6.x). The package depends on
-`kariricode/contract` ^2.11, `kariricode/exception` `^2.1 || ^3.0` and the PSR
+`kariricode/contract` ^2.11, `kariricode/exception` `^3.0` and the PSR
 interfaces only.
 
 ## Usage
@@ -479,7 +479,7 @@ CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 - [SPEC-001: kariricode/circuit-breaker 5.x](docs/spec/SPEC-001-circuit-breaker.md)
 - [Architecture decision records](docs/adr) (8)
-- [Exception 3 dependency compatibility](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md)
+- [Exception 3 dependency compatibility](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md): historical: the checks with `kariricode/exception` 2.x and 3.x, before 5.3.0 required 3.x
 - [QD-V480-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)

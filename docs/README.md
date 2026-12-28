@@ -14,9 +14,9 @@ Start with the README at the repository root for usage.
 | [ADR-007](adr/ADR-007-client-faults-do-not-count.md) | Why a fault the caller can act on does not count toward opening the circuit |
 | [ADR-008](adr/ADR-008-specification-4-8-1.md) | How the failures follow Specification 4.8.1 (one rule per named constructor, typed data, rejections built where they are thrown) and what the instruction lanes count |
 | [SPEC-001](spec/SPEC-001-circuit-breaker.md) | The normative specification: API, transition table, storage protocol, errors, consumers |
-| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 5.2.2 against Specification 4.11.0 |
+| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 5.3.0 against Specification 4.11.0 |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 5.1.0 against Specification 4.8.1 |
-| [Exception 3 compatibility](quality/QD-EXCEPTION-3-COMPATIBILITY.md) | Installed dependency matrix and measured instruction evidence |
+| [Exception 3 compatibility](quality/QD-EXCEPTION-3-COMPATIBILITY.md) | Historical: the checks with `kariricode/exception` 2.x and 3.x, before 5.3.0 required 3.x |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 5.0.0 against Specification 4.6.0 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Measured gate results of 4.0.0 against Spec V4.3.3 |
 | [SECURITY](security/SECURITY.md) | Threat model, ASVS 5.0 map, fail-closed suite, supply chain, reporting |
