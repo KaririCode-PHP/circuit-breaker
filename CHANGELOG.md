@@ -8,26 +8,18 @@ Versioning 2.0.0.
 
 ### Changed
 
-- Support the released Exception 3.0 family while preserving Exception
-  2.1 compatibility. The existing public circuit-breaker API and runtime
-  implementation are unchanged.
-
-- Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
-  complexity checks (Specification 4.10.1, E-099), replacing the abandoned
-  external rule. CI PHAR pins and the tool lock are updated; the analysis
-  scope and complexity limits are unchanged.
-
-- Refresh the instruction baseline exclusively from unchanged main
-  `5933d56fa6338153369862c64d23d4a185e1a29e` using the governed
-  DevKit command, PHP 8.4.28 and Valgrind 3.24.0. Same-path A/B
-  measurements are identical for all four lanes; the original baseline
-  no longer reproduces within 1% on this build. The workload, modes,
-  runtime lock and tolerance are unchanged.
+- The package installs with `kariricode/exception` 3.x as well as 2.1 and later
+  2.x. No runtime code changes, and the exception classes and codes are the same
+  with either.
+- For contributors: DevKit 1.14.0 with its own cognitive complexity check, and
+  an instruction baseline measured again on unchanged code.
 
 ### Documentation
 
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
+- Every public type has an example in its docblock, which runs unless it needs
+  Redis.
 - `Contract\StateStore` and the README say that a store must keep the parameter
   names of the interface, because the breaker calls it with named arguments.
 - SPEC-001 and the threat model describe 5.x and the dependency ranges of

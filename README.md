@@ -307,8 +307,8 @@ context `circuit`, `from`, `to` and `epoch`.
 | `FailOpen` (default) | the call runs unprotected; warning logged | not recorded (permit epoch -1) |
 | `FailClosed` | rejected with 7102; `CallRejected` with state null; error logged | not applicable |
 
-Recording an outcome never throws: a failed write is logged at warning so the
-caller always receives the operation's own result or exception. `FailOpen`
+A store failure while an outcome is recorded is logged at warning and never
+thrown, so the caller always receives the operation's own result or exception. `FailOpen`
 is the default because the breaker protects the availability of a
 dependency; it is not an access control. When the protected call is itself
 a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).

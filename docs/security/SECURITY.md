@@ -59,7 +59,7 @@ what stays with the application. Requirement texts:
 | V16.4.1 log injection | 2 | names cannot carry control characters, and identifiers in messages are JSON-quoted with control characters escaped (`quote()` of the `kariricode/exception` base) | — | `CircuitNameTest` |
 | V16.5.1 generic error messages | 2 | messages state the rule, never the rejected value (E-047); `CallFailed` carries the error class, never its message | — | `ExceptionFamiliesTest`, `ArfaConformanceTest` |
 | V16.5.2 external resource failures | 2 | the package itself: calls to a dependency that keeps failing are rejected until it recovers | wrap calls to external resources | `CircuitBreakerTest` |
-| V16.5.3 fail securely | 2 | the store failure policy is explicit; under `FailClosed` a store outage, a corrupted entry or endless contention rejects the call; recording an outcome never throws | choose `FailClosed` where the protected call must not run unprotected | fail-closed suite (below) |
+| V16.5.3 fail securely | 2 | the store failure policy is explicit; under `FailClosed` a store outage, a corrupted entry or endless contention rejects the call; a store failure while an outcome is recorded is logged and never thrown | choose `FailClosed` where the protected call must not run unprotected | fail-closed suite (below) |
 
 ## Fail-Closed Suite
 
