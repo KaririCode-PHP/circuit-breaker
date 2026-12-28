@@ -1,8 +1,8 @@
 # Exception 3 dependency compatibility
 
-This is incremental compatibility evidence for PR #14, based on
-`3ee543ffaf2e3f133db4d91ead4e97bf410c6a3c`. It is not a release
-admission or a replacement for the full §29.4 quality record.
+This record measures the package with `kariricode/exception` 2.1 and 3.0, at
+PR #14, based on `3ee543ffaf2e3f133db4d91ead4e97bf410c6a3c`. The gate results
+of a release are in its quality record (§29.4).
 
 ## Installed dependency resolutions
 
@@ -42,10 +42,7 @@ standalone example. The specification check reports seven passes and a
 warning because the existing component declaration is 4.8.1 while this
 DevKit checks against 4.10.3.
 
-## Admission disposition
+## What this record does not cover
 
-No runtime source or public API was changed. The documented 6.0.0
-exception migration remains separate (ADR-008). CI on the exact final
-candidate and the remaining normative admission checks, including fresh
-G6 evidence, are required before release. No new ASVS, ARFA or release
-certification is claimed by this compatibility check.
+No runtime source or public API was changed. The exception migration of 6.0.0
+is separate (ADR-008). This record claims no ASVS or ARFA level.
