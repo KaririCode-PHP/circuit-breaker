@@ -1,5 +1,7 @@
 # Exception 3 dependency compatibility
 
+Historical record. From 5.3.0 on, the package requires `kariricode/exception` ^3.0 only.
+
 This record measures the package with `kariricode/exception` 2.1 and 3.0, at
 PR #14, based on `3ee543ffaf2e3f133db4d91ead4e97bf410c6a3c`. The gate results
 of a release are in its quality record (§29.4).
