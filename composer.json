@@ -80,7 +80,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "CB 7100–7199",
             "providers": [
                 "KaririCode\\CircuitBreaker\\Provider\\CircuitBreakerServiceProvider"

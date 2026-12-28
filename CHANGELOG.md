@@ -6,13 +6,18 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-28
+
 ### Changed
 
 - The package installs with `kariricode/exception` 3.x as well as 2.1 and later
   2.x. No runtime code changes, and the exception classes and codes are the same
   with either.
-- For contributors: DevKit 1.14.0 with its own cognitive complexity check, and
+- For contributors: DevKit 1.15.0 with its own cognitive complexity check, and
   an instruction baseline measured again on unchanged code.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 

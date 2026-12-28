@@ -18,7 +18,7 @@ PCOV or Xdebug. The Redis integration tests need `ext-redis` and a server
 at `REDIS_HOST`; without one they are skipped locally, and CI fails on a
 skipped test.
 
-## Code rules (KaririCode Spec V4.3.3)
+## Code rules (KaririCode Spec V4.11.0)
 
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding
   Style.

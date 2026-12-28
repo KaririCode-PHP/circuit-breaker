@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Circuit breaker with atomic shared state in memory or Redis, manual permits, PSR-14 events and a PSR-20 clock.
 
@@ -281,7 +281,7 @@ $breaker->recordSuccess($permit);
 `acquirePermit()` throws `CircuitOpenException` where `tryAcquirePermit()`
 returns null. Settling a permit twice fails with 7131, settling it with
 another breaker with 7130; `canSettle($permit)` answers the same question
-without throwing (Spec V4.3.3 §8.5).
+without throwing (Spec V4.11.0 §8.5).
 
 ## Events and observability
 
@@ -431,24 +431,24 @@ wording is not.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 The records of earlier versions stay in [docs/quality](docs/quality), with the measurements of the package on `kariricode/exception` 3: [QD-EXCEPTION-3-COMPATIBILITY](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CB 7100–7199 |
 
 ## Compatibility
 
-The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
+The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-| Gate (Spec 4.8.1 §29.1) | Command | Budget |
+| Gate (Spec 4.11.0 §29.1) | Command | Budget |
 |---|---|---|
 | Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
 | Conformance alone | `composer test-conformance` | all pass |

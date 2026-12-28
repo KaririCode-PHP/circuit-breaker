@@ -4,7 +4,7 @@ What `kariricode/circuit-breaker` 5.x protects, what it does not, how that
 is verified, and how to report a vulnerability.
 
 - **Target:** OWASP ASVS 5.0 Level 2 (`composer.json`, `extra.kariricode.asvs`)
-- **Spec V4.3.3:** §8.3 (fail closed on security paths), §12 (one
+- **Spec V4.11.0:** §8.3 (fail closed on security paths), §12 (one
   connection per coroutine), §32 (supply chain), errata E-047 (no rejected
   values in messages)
 
