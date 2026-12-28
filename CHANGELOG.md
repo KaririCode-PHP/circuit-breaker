@@ -8,6 +8,10 @@ Versioning 2.0.0.
 
 ### Changed
 
+- Support the released Exception 3.0 family while preserving Exception
+  2.1 compatibility. The existing public circuit-breaker API and runtime
+  implementation are unchanged.
+
 - Adopt the admitted KaririCode DevKit 1.14.0 and its first-party cognitive
   complexity checks (Specification 4.10.1, E-099), replacing the abandoned
   external rule. CI PHAR pins and the tool lock are updated; the analysis

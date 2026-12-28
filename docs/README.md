@@ -15,6 +15,7 @@ Start with the README at the repository root for usage.
 | [ADR-008](adr/ADR-008-specification-4-8-1.md) | How the failures follow Specification 4.8.1 (one rule per named constructor, typed data, rejections built where they are thrown) and what the instruction lanes count |
 | [SPEC-001](spec/SPEC-001-circuit-breaker.md) | The normative specification: API, transition table, storage protocol, errors, consumers |
 | [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md) | Measured gate results of 5.1.0 against Specification 4.8.1 |
+| [Exception 3 compatibility](quality/QD-EXCEPTION-3-COMPATIBILITY.md) | Installed dependency matrix and measured instruction evidence |
 | [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md) | Measured gate results of 5.0.0 against Specification 4.6.0 |
 | [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md) | Measured gate results against Spec V4.3.3 and what still blocks the release |
 | [SECURITY](security/SECURITY.md) | Threat model, ASVS 5.0 map, fail-closed suite, supply chain, reporting |

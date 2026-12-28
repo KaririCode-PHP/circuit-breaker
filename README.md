@@ -63,7 +63,7 @@ trial calls probe whether it recovered.
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) `^2.1 || ^3.0`
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
   ^1.0
@@ -76,10 +76,26 @@ composer require kariricode/circuit-breaker
 ```
 
 `RedisStateStore` needs `ext-redis` (phpredis 6.x). The package depends on
-`kariricode/contract` ^2.11, `kariricode/exception` ^2.0.2 and the PSR
+`kariricode/contract` ^2.11, `kariricode/exception` `^2.1 || ^3.0` and the PSR
 interfaces only.
 
 ## Usage
+
+For a standalone CLI application, start with the in-memory registry. No
+framework or Redis connection is required:
+
+```php
+use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+
+$registry = new CircuitBreakerRegistry();
+$breaker = $registry->get('catalog-api');
+
+echo $breaker->execute(static fn(): string => 'catalog available');
+// catalog available
+```
+
+The in-memory registry retains state only within the current PHP process.
+For a web application with multiple workers, use a shared store:
 
 ```php
 // illustrative — needs a Redis server and ext-redis
