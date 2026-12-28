@@ -129,6 +129,12 @@ For a standalone CLI application, start with the in-memory registry. No
 framework or Redis connection is required:
 
 ```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
 use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
 use KaririCode\Contract\Resilience\CallNotPermittedException;
@@ -360,6 +366,7 @@ declared one.
 - Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
 - Timeouts use each host's clock: clock skew between hosts shifts when a circuit half-opens ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
 - `recoveryTimeout` is also the trial window: it must be longer than the protected operation's own timeout, or slow trials are discarded ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+- `RedisStateStore` needs a connection without `OPT_SERIALIZER`, which it refuses with 7123, and without `OPT_COMPRESSION`, which it does not detect ([threat model](docs/security/SECURITY.md)).
 - Only consecutive failures open the circuit: a dependency that fails every other call never trips it ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 - The breaker sets no timeout and makes no retry: it only sees a call that returns or throws, so a call that is slow but succeeds never opens the circuit ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 - A call admitted just before a transition has its outcome ignored ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).

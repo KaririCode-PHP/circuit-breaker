@@ -4,7 +4,7 @@
 |---|---|
 | Status | Accepted (implementation); release gate PASS, see QD-V433-COMPLIANCE |
 | Date | 2026-11-27 (revised before the first release) |
-| Component | kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (CI runs 2.11.0 and 2.12.1); kariricode/exception ^2.0.2 |
+| Component | kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (CI runs 2.11.0 and 2.12.1); kariricode/exception `^2.1 \|\| ^3.0` |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Standards | ARFA 1.3 level 1 (P1, P4, P5); KaririCode Spec V4.3.3; OWASP ASVS 5.0 level 2 |
 | Error codes | 7100–7199, prefix CB (`Exception\CbCode`) |
