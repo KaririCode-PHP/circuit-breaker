@@ -16,7 +16,17 @@ namespace KaririCode\CircuitBreaker\ValueObject;
  *
  * Side effects: none.
  *
- * Example: `Admission::rejected($snapshot, retryAfterSeconds: 12)`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\ValueObject\Admission;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $open = CircuitSnapshot::open(epoch: 1, openedAt: 1767225600.0);
+ * $admission = Admission::rejected($open, retryAfterSeconds: 12);
+ *
+ * assert(!$admission->isGranted && $admission->retryAfterSeconds === 12);
+ * ```
  *
  * References: ADR-002; RFC 9110 §10.2.3 (Retry-After in whole seconds).
  *

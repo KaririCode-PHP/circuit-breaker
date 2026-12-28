@@ -19,6 +19,10 @@ use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
  * never interpret snapshots, so the transition rules live in one place
  * (CircuitStateMachine).
  *
+ * The parameter names are part of the contract: the breaker calls
+ * compareAndSet() with named arguments, so an implementation keeps the
+ * names, or PHP fails the call with "Unknown named parameter".
+ *
  * Thread-safety: compareAndSet() must be atomic among every process that
  * shares the store (one Lua script in Redis; trivially true inside one PHP
  * process).
@@ -28,8 +32,19 @@ use KaririCode\CircuitBreaker\ValueObject\VersionedSnapshot;
  *
  * Example:
  *
- *     $current = $store->load($name);
- *     $written = $store->compareAndSet(name: $name, expectedVersion: $current->version, next: $next);
+ * ```php
+ * use KaririCode\CircuitBreaker\Core\Storage\InMemoryStateStore;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
+ *
+ * $store = new InMemoryStateStore();
+ * $name = CircuitName::of('payment-api');
+ * $current = $store->load($name);
+ * $next = CircuitSnapshot::open(epoch: 1, openedAt: 1767225600.0);
+ *
+ * assert($store->compareAndSet($name, $current->version, $next));
+ * assert(!$store->compareAndSet($name, $current->version, $next));   // stale version: load again
+ * ```
  *
  * References: ADR-001; Herlihy, "Wait-free synchronization", ACM TOPLAS
  * 13(1), 1991.

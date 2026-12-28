@@ -17,7 +17,19 @@ namespace KaririCode\CircuitBreaker\Enum;
  *
  * Side effects: none.
  *
- * Example: `$breaker->snapshot()->state === CircuitState::Open`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $breaker = new CircuitBreaker(CircuitName::of('payment-api'), new CircuitBreakerConfig());
+ *
+ * assert($breaker->snapshot()->state === CircuitState::Closed);
+ * assert(CircuitState::from('half_open') === CircuitState::HalfOpen);
+ * ```
  *
  * References: SPEC-001 §3; ADR-002.
  *

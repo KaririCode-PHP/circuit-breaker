@@ -12,13 +12,13 @@ composer sbom        # CycloneDX 1.5 SBOM
 ```
 
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-installs the tools and runs this repository's configs (ADR-005). Install
-1.3.1 and check it against its published SHA-256. Mutation testing needs
+installs the tools and runs this repository's configs (ADR-005). Install once
+the release that `.github/workflows/ci.yml` pins by version and SHA-256. Mutation testing needs
 PCOV or Xdebug. The Redis integration tests need `ext-redis` and a server
 at `REDIS_HOST`; without one they are skipped locally, and CI fails on a
 skipped test.
 
-## Code rules (KaririCode Spec V4.3.3)
+## Code rules (KaririCode Spec V4.11.0)
 
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding
   Style.
@@ -48,5 +48,5 @@ skipped test.
   ARFA 1.3 and References. An accepted ADR stays as written; a changed
   decision gets a new ADR.
 - **Commits** follow Conventional Commits.
-- **Releases** follow Semantic Versioning. Tags should be signed
-  (`git tag -s`); releases created from the GitHub UI are not, for now.
+- **Releases** follow Semantic Versioning. Tags are signed
+  (`git tag -s`).

@@ -19,7 +19,39 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  * Side effects: none; it is published once per transition, by the process
  * whose compare-and-set won.
  *
- * Example: `$pager->resolve('circuit-' . $event->circuit->value);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Enum\CircuitState;
+ * use KaririCode\CircuitBreaker\Event\CircuitClosed;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $events = new class implements EventDispatcherInterface {
+ *     public array $seen = [];
+ *
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->seen[$event::class] = $event;
+ *     }
+ * };
+ * $breaker = new CircuitBreaker(
+ *     CircuitName::of('payment-api'),
+ *     new CircuitBreakerConfig(failureThreshold: 1),
+ *     new CircuitInfrastructure(events: $events),
+ * );
+ * try {
+ *     $breaker->execute(fn () => throw new RuntimeException('gateway timeout'));
+ * } catch (RuntimeException) {
+ * }
+ * $breaker->reset();   // an operator closes it
+ *
+ * $event = $events->seen[CircuitClosed::class];
+ * assert($event->previous === CircuitState::Open);
+ * ```
  *
  * References: ADR-003; SPEC-001 §6.
  *

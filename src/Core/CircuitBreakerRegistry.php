@@ -32,8 +32,16 @@ use Override;
  *
  * Example:
  *
- *     $registry = new CircuitBreakerRegistry(new CircuitInfrastructure(store: $redisStore));
- *     $payments = $registry->get('payment-api', new CircuitBreakerConfig(failureThreshold: 3));
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+ *
+ * $registry = new CircuitBreakerRegistry();
+ * $payments = $registry->get('payment-api', new CircuitBreakerConfig(failureThreshold: 3));
+ *
+ * assert($registry->get('payment-api') === $payments);
+ * assert($registry->names() === ['payment-api'] && count($registry) === 1);
+ * ```
  *
  * References: SPEC-001 §2; OWASP Top 10:2025 (resource exhaustion through
  * unbounded identifiers); ADR-001.

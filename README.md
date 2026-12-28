@@ -6,18 +6,25 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Circuit breaker with atomic shared state in memory or Redis, manual permits, PSR-14 events and a PSR-20 clock.
 
-Every process that shares a state store (in-memory or Redis) sees one decision
-per circuit. The breaker implements `ManualCircuitBreaker` from
-`kariricode/contract`, publishes PSR-14 events, logs through PSR-3 and reads
-time from a PSR-20 clock.
+A dependency that is failing slowly can do more damage than one that is down:
+the callers pile up waiting for it. A circuit breaker stops calling it after a
+run of failures, answers at once for a while, and then lets a few trial calls
+find out whether it recovered. Use this one around a payment or shipping API, a
+search or recommendation service whose answer you can do without, a database
+replica, or the steps of a queue worker or pipeline.
+
+It protects any PHP callable, in any PHP 8.4 project, without a framework. One
+process needs no service; PHP-FPM workers and several hosts share the state
+through Redis.
 
 ## Contents
 
 - [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -41,29 +48,66 @@ time from a PSR-20 clock.
 
 ## Overview
 
-A dependency that is failing slowly does more damage than one that is down:
-callers pile up waiting for it. A circuit breaker stops calling it after a
-run of failures, rejects calls immediately for a while, then lets a few
-trial calls probe whether it recovered.
+You give each dependency a name and wrap its calls in `execute()`. The breaker
+returns the result, rethrows the operation's own exception, or rejects the call
+without running it and says how many seconds to wait. Every process that uses the
+same store shares one decision: the failures of all PHP-FPM workers and hosts
+count together, and one of them, not all, announces that the circuit opened.
 
-- **One decision per circuit.** Every admission and every outcome is load →
-  pure decision → compare-and-set on one versioned snapshot, so the failure
-  threshold counts across all PHP-FPM workers and hosts that share Redis.
-- **One event per transition.** Only the process whose write won publishes
-  `CircuitOpened`, `CircuitHalfOpened` or `CircuitClosed`.
-- **Bounded recovery.** Half-open hands out `halfOpenMaxAttempts` trial
-  permits; all must succeed. A failure, or a trial window longer than
-  `recoveryTimeout`, opens the circuit again.
-- **A manual protocol.** Decorators and asynchronous flows take a permit,
-  run the call later or not at all, and settle the permit exactly once.
-- **Defined behaviour when the store fails.** `FailOpen` (default) runs the
-  call unprotected and logs a warning; `FailClosed` rejects it with 7102.
+| You want to | Use | See |
+|---|---|---|
+| stop waiting for an API that is failing, and answer with a fallback | `execute()` and a `catch` of `CallNotPermittedException` | [Usage](#usage) |
+| make all the workers and hosts agree | the Redis store | [Shared state](#shared-state-and-concurrency) |
+| protect a call that finishes later, or that may not run after all | manual permits | [Manual permits](#manual-permits) |
+| keep "not found" or "invalid request" from opening the circuit | `ignoreClientFaults` (on by default), `ignoredExceptions` | [State machine](#state-machine) |
+| know when a dependency fails and how long its calls take | PSR-14 events and a PSR-3 logger | [Events](#events-and-observability) |
+| close a circuit by hand after an incident | `reset()` | [SPEC-001](docs/spec/SPEC-001-circuit-breaker.md) |
+
+**Boundaries.** The breaker does not interrupt a slow call, retry a failed one or
+choose the fallback: set the timeout in your client, and decide in the `catch`.
+It counts failures, not slow answers. For outbound HTTP, GraphQL or gRPC calls
+with retries and a breaker in one pipeline, see
+[`kariricode/service-client`](https://github.com/KaririCode-PHP/service-client);
+to limit how often a call may run, see
+[`kariricode/rate-limiter`](https://github.com/KaririCode-PHP/rate-limiter).
+
+## Features
+
+- **Trip rule.** The circuit opens after a number of consecutive failures; one
+  success resets the count. The threshold, the open time and the number of trial
+  calls are set for each circuit. [Configuration](#configuration)
+- **Bounded recovery.** After the open time, at most `halfOpenMaxAttempts` calls
+  go through. All must succeed to close the circuit; one failure opens it again.
+  [State machine](#state-machine)
+- **What counts as a failure.** A fault the caller can fix does not count, by
+  default, nor do the exception classes you list.
+  [ADR-007](docs/adr/ADR-007-client-faults-do-not-count.md)
+- **Stores.** Memory, for one process, or Redis (ext-redis), for all of them.
+  Updates are atomic, so parallel requests do not overwrite each other. Another
+  backend implements `StateStore`, two operations.
+  [Shared state](#shared-state-and-concurrency)
+- **Store failures.** For each circuit: run the call unprotected (the default) or
+  reject it while Redis is down. [Store failure policy](#store-failure-policy)
+- **Manual permits.** Ask for permission, run the call later, and report success,
+  failure or "never ran". [Manual permits](#manual-permits)
+- **Events and logs.** Circuit opened, half-opened and closed; call rejected,
+  succeeded and failed, with durations. PSR-14 and PSR-3, both optional.
+  [Events and observability](#events-and-observability)
+- **Inspection and control.** `isOpen()` tells whether the next call would be
+  rejected, `snapshot()` reads the stored state and `reset()` closes the circuit.
+  [SPEC-001](docs/spec/SPEC-001-circuit-breaker.md)
+- **Registry and containers.** One breaker per name for the whole application,
+  bound by a service provider in a container of `kariricode/contract`;
+  `kariricode/framework` ^6.1 finds the provider by itself.
+  [Configuration](#configuration)
+- **Repeatable tests.** Inject a PSR-20 clock instead of waiting for a timeout.
+  [Configuration](#configuration)
 
 ## Requirements
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) `^2.1 || ^3.0`
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/event-dispatcher](https://packagist.org/packages/psr/event-dispatcher)
   ^1.0
@@ -76,10 +120,52 @@ composer require kariricode/circuit-breaker
 ```
 
 `RedisStateStore` needs `ext-redis` (phpredis 6.x). The package depends on
-`kariricode/contract` ^2.11, `kariricode/exception` ^2.0.2 and the PSR
+`kariricode/contract` ^2.11, `kariricode/exception` `^2.1 || ^3.0` and the PSR
 interfaces only.
 
 ## Usage
+
+For a standalone CLI application, start with the in-memory registry. No
+framework or Redis connection is required:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
+use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+use KaririCode\CircuitBreaker\Core\CircuitBreakerRegistry;
+use KaririCode\Contract\Resilience\CallNotPermittedException;
+
+$registry = new CircuitBreakerRegistry();
+$catalog = $registry->get('catalog-api', new CircuitBreakerConfig(failureThreshold: 2, recoveryTimeout: 30));
+
+assert($catalog->execute(static fn(): string => 'catalog available') === 'catalog available');
+
+$failingCall = static fn(): never => throw new RuntimeException('connection refused');
+foreach (['first', 'second'] as $failure) {
+    try {
+        $catalog->execute($failingCall);
+    } catch (RuntimeException $error) {
+        assert($error->getMessage() === 'connection refused'); // your exception, unchanged
+    }
+}
+
+try {
+    $catalog->execute(static fn(): string => 'not reached');
+} catch (CallNotPermittedException $rejected) {
+    assert($catalog->isOpen() && $rejected->retryAfterSeconds === 30);
+    echo 'Catalog unavailable, showing the saved copy', PHP_EOL;
+}
+```
+
+After two failures the third call does not run, and the example prints
+`Catalog unavailable, showing the saved copy`.
+
+The in-memory registry retains state only within the current PHP process.
+For a web application with multiple workers, use a shared store:
 
 ```php
 // illustrative — needs a Redis server and ext-redis
@@ -145,6 +231,10 @@ version is unchanged. A lost race reloads and decides again, up to 16 times;
 after that the decision is abandoned with 7122 and the store failure policy
 applies.
 
+A store of your own implements both. Keep the parameter names of the interface:
+the breaker calls `compareAndSet()` with named arguments, and a renamed
+parameter fails when the breaker writes.
+
 | Store | Shared by | Use for |
 |---|---|---|
 | `InMemoryStateStore` | one PHP process | CLI tools, tests, one long-running worker |
@@ -191,7 +281,7 @@ $breaker->recordSuccess($permit);
 `acquirePermit()` throws `CircuitOpenException` where `tryAcquirePermit()`
 returns null. Settling a permit twice fails with 7131, settling it with
 another breaker with 7130; `canSettle($permit)` answers the same question
-without throwing (Spec V4.3.3 §8.5).
+without throwing (Spec V4.11.0 §8.5).
 
 ## Events and observability
 
@@ -217,8 +307,8 @@ context `circuit`, `from`, `to` and `epoch`.
 | `FailOpen` (default) | the call runs unprotected; warning logged | not recorded (permit epoch -1) |
 | `FailClosed` | rejected with 7102; `CallRejected` with state null; error logged | not applicable |
 
-Recording an outcome never throws: a failed write is logged at warning so the
-caller always receives the operation's own result or exception. `FailOpen`
+A store failure while an outcome is recorded is logged at warning and never
+thrown, so the caller always receives the operation's own result or exception. `FailOpen`
 is the default because the breaker protects the availability of a
 dependency; it is not an access control. When the protected call is itself
 a security decision, choose `FailClosed` (Spec V4.3.3 §8.3; ADR-001).
@@ -280,6 +370,9 @@ declared one.
 - Under heavy contention lost compare-and-set races cost round trips; after 16 in a row the decision falls back to the store failure policy ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
 - Timeouts use each host's clock: clock skew between hosts shifts when a circuit half-opens ([ADR-001](docs/adr/ADR-001-versioned-snapshot-and-cas.md)).
 - `recoveryTimeout` is also the trial window: it must be longer than the protected operation's own timeout, or slow trials are discarded ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+- `RedisStateStore` needs a connection without `OPT_SERIALIZER`, which it refuses with 7123, and without `OPT_COMPRESSION`, which it does not detect ([threat model](docs/security/SECURITY.md)).
+- Only consecutive failures open the circuit: a dependency that fails every other call never trips it ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
+- The breaker sets no timeout and makes no retry: it only sees a call that returns or throws, so a call that is slow but succeeds never opens the circuit ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 - A call admitted just before a transition has its outcome ignored ([ADR-002](docs/adr/ADR-002-consecutive-failures-and-trial-permits.md)).
 
 ## Architecture
@@ -338,22 +431,24 @@ wording is not.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+
+The records of earlier versions stay in [docs/quality](docs/quality), with the measurements of the package on `kariricode/exception` 3: [QD-EXCEPTION-3-COMPATIBILITY](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CB 7100–7199 |
 
 ## Compatibility
 
-The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
+The 29 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-| Gate (Spec 4.8.1 §29.1) | Command | Budget |
+| Gate (Spec 4.11.0 §29.1) | Command | Budget |
 |---|---|---|
 | Tests (unit, Redis integration, conformance) | `composer test` | all pass; skipped tests fail CI |
 | Conformance alone | `composer test-conformance` | all pass |
@@ -372,19 +467,19 @@ the instructions of an admitted call and of a rejection with Valgrind, which
 CI does not install, against `tools/quality/devkit-instructions.json`
 (ADR-008).
 
-The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit):
-`kcode init` installs the versions pinned in `devkit.php` into `.kcode/`,
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+(`kcode`). Install once the release that [ci.yml](.github/workflows/ci.yml) pins
+by version and SHA-256; then `kcode init` installs the versions pinned in `devkit.php` into `.kcode/`,
 and the scripts run the configs committed at the root (ADR-005).
 `composer check` runs style, PHPStan, Psalm, complexity, the three suites
 and mutation testing, which needs PCOV or Xdebug; `composer sbom` writes a
-CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup;
-measured results and open items are in
-[docs/quality/QD-V480-COMPLIANCE.md](docs/quality/QD-V480-COMPLIANCE.md).
+CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ## Documentation
 
-- [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
+- [SPEC-001: kariricode/circuit-breaker 5.x](docs/spec/SPEC-001-circuit-breaker.md)
 - [Architecture decision records](docs/adr) (8)
+- [Exception 3 dependency compatibility](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md)
 - [QD-V480-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/circuit-breaker 4.0.0](docs/quality/QD-V433-COMPLIANCE.md)

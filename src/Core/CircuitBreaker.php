@@ -54,8 +54,23 @@ use Throwable;
  *
  * Example:
  *
- *     $breaker = new CircuitBreaker(CircuitName::of('payment-api'), new CircuitBreakerConfig());
- *     $receipt = $breaker->execute(fn(): Receipt => $gateway->charge($order));
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * $config = new CircuitBreakerConfig(failureThreshold: 2);
+ * $breaker = new CircuitBreaker(CircuitName::of('payment-api'), $config);
+ * assert($breaker->execute(fn (): string => 'receipt-17') === 'receipt-17');
+ *
+ * foreach ([1, 2] as $attempt) {
+ *     try {
+ *         $breaker->execute(fn () => throw new RuntimeException('gateway timeout'));
+ *     } catch (RuntimeException) {
+ *     }
+ * }
+ * assert($breaker->isOpen());   // further calls are rejected without running
+ * ```
  *
  * References: SPEC-001 §2–§6; ADR-001, ADR-002, ADR-003; kariricode/contract
  * 2.10.0 (Resilience\ManualCircuitBreaker); Fowler, "CircuitBreaker" (2014).

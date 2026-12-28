@@ -1,10 +1,10 @@
 # Security
 
-What `kariricode/circuit-breaker` 4.0.0 protects, what it does not, how that
+What `kariricode/circuit-breaker` 5.x protects, what it does not, how that
 is verified, and how to report a vulnerability.
 
 - **Target:** OWASP ASVS 5.0 Level 2 (`composer.json`, `extra.kariricode.asvs`)
-- **Spec V4.3.3:** §8.3 (fail closed on security paths), §12 (one
+- **Spec V4.11.0:** §8.3 (fail closed on security paths), §12 (one
   connection per coroutine), §32 (supply chain), errata E-047 (no rejected
   values in messages)
 
@@ -59,7 +59,7 @@ what stays with the application. Requirement texts:
 | V16.4.1 log injection | 2 | names cannot carry control characters, and identifiers in messages are JSON-quoted with control characters escaped (`quote()` of the `kariricode/exception` base) | — | `CircuitNameTest` |
 | V16.5.1 generic error messages | 2 | messages state the rule, never the rejected value (E-047); `CallFailed` carries the error class, never its message | — | `ExceptionFamiliesTest`, `ArfaConformanceTest` |
 | V16.5.2 external resource failures | 2 | the package itself: calls to a dependency that keeps failing are rejected until it recovers | wrap calls to external resources | `CircuitBreakerTest` |
-| V16.5.3 fail securely | 2 | the store failure policy is explicit; under `FailClosed` a store outage, a corrupted entry or endless contention rejects the call; recording an outcome never throws | choose `FailClosed` where the protected call must not run unprotected | fail-closed suite (below) |
+| V16.5.3 fail securely | 2 | the store failure policy is explicit; under `FailClosed` a store outage, a corrupted entry or endless contention rejects the call; a store failure while an outcome is recorded is logged and never thrown | choose `FailClosed` where the protected call must not run unprotected | fail-closed suite (below) |
 
 ## Fail-Closed Suite
 
@@ -83,20 +83,20 @@ The Redis test needs `REDIS_HOST`; CI sets it and fails on skipped tests.
 |---|---|
 | `composer.lock` committed (not ignored) | in place: runtime only, resolved from Packagist (ADR-005) |
 | `composer audit --locked` in `composer security` | in place, for the runtime lock and the toolchain lock in `.kcode/` |
-| Toolchain pinned: kcode by version and SHA-256 in CI, the tools in `devkit.php` | in place (kcode 1.3.1) |
+| Toolchain pinned: kcode by version and SHA-256 in CI, the tools in `devkit.php` | in place (version and digest in `ci.yml`) |
 | CycloneDX 1.5 SBOM (`composer sbom`), uploaded by CI | in place |
 | GitHub Actions pinned by commit SHA | in place (`checkout` v7.0.1, `setup-php` 2.37.2, `upload-artifact` v7.0.1, `dependency-review-action` v5.0.0) |
 | Redis service image pinned by digest | in place (`redis:7.4-alpine`) |
 | Dependency review on pull requests | in place |
 | Secret scan with a self-test | in place (`kcode secret:scan --self-test`) |
 | Dist archives without tests, tools or CI (`.gitattributes`) | in place |
-| Signed release tags | pending: release step |
+| Signed release tags | in place: annotated tags signed by the maintainer |
 
 ## Reporting a Vulnerability
 
 Report it privately through GitHub's
 [security advisories](https://github.com/KaririCode-PHP/circuit-breaker/security/advisories/new)
-or by e-mail to the maintainer, walmir.silva@kariricode.org, with the
+or by e-mail to [security@kariricode.org](mailto:security@kariricode.org), with the
 version, a description and, if possible, a reproduction. Do not open a
 public issue for a vulnerability before a fix is released.
 

@@ -18,7 +18,34 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
  *
  * Side effects: none.
  *
- * Example: `$latency->observe($event->durationSeconds, ['circuit' => $event->circuit->value]);`
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Configuration\CircuitBreakerConfig;
+ * use KaririCode\CircuitBreaker\Configuration\CircuitInfrastructure;
+ * use KaririCode\CircuitBreaker\Core\CircuitBreaker;
+ * use KaririCode\CircuitBreaker\Event\CallSucceeded;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ * use Psr\EventDispatcher\EventDispatcherInterface;
+ *
+ * $events = new class implements EventDispatcherInterface {
+ *     public array $seen = [];
+ *
+ *     public function dispatch(object $event): object
+ *     {
+ *         return $this->seen[$event::class] = $event;
+ *     }
+ * };
+ * $breaker = new CircuitBreaker(
+ *     CircuitName::of('payment-api'),
+ *     new CircuitBreakerConfig(),
+ *     new CircuitInfrastructure(events: $events),
+ * );
+ * $breaker->execute(fn (): string => 'receipt-17');
+ *
+ * $event = $events->seen[CallSucceeded::class];
+ * assert($event->circuit->value === 'payment-api' && $event->durationSeconds >= 0.0);
+ * ```
  *
  * References: ADR-003; SPEC-001 §6.
  *

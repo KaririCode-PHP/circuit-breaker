@@ -35,7 +35,20 @@ use Throwable;
  *
  * Side effects: none.
  *
- * Example: `CircuitName::of("api\n")` throws 7110: "[CB_7110] Circuit name is invalid: …".
+ * Example:
+ *
+ * ```php
+ * use KaririCode\CircuitBreaker\Exception\CbCode;
+ * use KaririCode\CircuitBreaker\Exception\ConfigurationException;
+ * use KaririCode\CircuitBreaker\ValueObject\CircuitName;
+ *
+ * try {
+ *     CircuitName::of("payment api\n");
+ * } catch (ConfigurationException $refused) {
+ *     assert($refused->errorCode === CbCode::InvalidCircuitName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: kariricode/exception ConfigurationException (the contract's
  * Configuration family); Spec V4.3.3 §8.4, §8.5 and errata E-047; ADR-006;

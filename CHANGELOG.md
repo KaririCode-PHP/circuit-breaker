@@ -6,6 +6,37 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-28
+
+### Changed
+
+- The package installs with `kariricode/exception` 3.x as well as 2.1 and later
+  2.x. No runtime code changes, and the exception classes and codes are the same
+  with either.
+- For contributors: DevKit 1.15.0 with its own cognitive complexity check, and
+  an instruction baseline measured again on unchanged code.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- Every public type has an example in its docblock, which runs unless it needs
+  Redis.
+- `Contract\StateStore` and the README say that a store must keep the parameter
+  names of the interface, because the breaker calls it with named arguments.
+- SPEC-001 and the threat model describe 5.x and the dependency ranges of
+  `composer.json`; the threat model gives the security contact of `SECURITY.md`.
+
+## [5.2.1] - 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [5.2.0] - 2026-12-18
 
 ### Added

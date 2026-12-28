@@ -29,11 +29,14 @@ use Override;
  *
  * Example:
  *
- *     try {
- *         $breaker->execute($call);
- *     } catch (CircuitOpenException $e) {
- *         $e->errorCode;   // CbCode::CircuitOpen (7100)
- *     }
+ * ```php
+ * use KaririCode\CircuitBreaker\Exception\CbCode;
+ *
+ * $code = CbCode::CircuitOpen;
+ *
+ * assert($code->value === 7100 && CbCode::prefix() === 'CB');
+ * assert(CbCode::from(7110) === CbCode::InvalidCircuitName);
+ * ```
  *
  * References: KaririCode Spec V4.3.3 §8.4; kariricode/exception ErrorCode
  * and CODE-BLOCKS.md; ADR-006.

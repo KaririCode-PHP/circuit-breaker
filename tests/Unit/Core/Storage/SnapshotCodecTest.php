@@ -131,18 +131,23 @@ final class SnapshotCodecTest extends TestCase
             self::assertGreaterThanOrEqual(0.0, $snapshot->changedAt, $payload);
             self::assertEquals($snapshot, $this->codec->decode($this->codec->encode($snapshot), $this->circuit), $payload);
 
-            if ($snapshot->state === CircuitState::Closed) {
-                self::assertSame(0, $snapshot->trialPermits + $snapshot->trialSuccesses, $payload);
-            } elseif ($snapshot->state === CircuitState::Open) {
-                self::assertSame(0, $snapshot->consecutiveFailures + $snapshot->trialPermits + $snapshot->trialSuccesses, $payload);
-            } else {
-                self::assertSame(0, $snapshot->consecutiveFailures, $payload);
-                self::assertLessThanOrEqual($snapshot->trialPermits, $snapshot->trialSuccesses, $payload);
-            }
+            self::assertConsistentState($snapshot, $payload);
         }
 
         self::assertGreaterThan(50, $decoded, 'The generator must also produce valid payloads.');
         self::assertGreaterThan(50, $rejected);
+    }
+
+    private static function assertConsistentState(CircuitSnapshot $snapshot, string $payload): void
+    {
+        if ($snapshot->state === CircuitState::Closed) {
+            self::assertSame(0, $snapshot->trialPermits + $snapshot->trialSuccesses, $payload);
+        } elseif ($snapshot->state === CircuitState::Open) {
+            self::assertSame(0, $snapshot->consecutiveFailures + $snapshot->trialPermits + $snapshot->trialSuccesses, $payload);
+        } else {
+            self::assertSame(0, $snapshot->consecutiveFailures, $payload);
+            self::assertLessThanOrEqual($snapshot->trialPermits, $snapshot->trialSuccesses, $payload);
+        }
     }
 
     /** @return array<string, mixed> fields of a random snapshot that follows every rule */
