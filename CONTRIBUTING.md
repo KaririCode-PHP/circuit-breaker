@@ -48,5 +48,5 @@ skipped test.
   ARFA 1.3 and References. An accepted ADR stays as written; a changed
   decision gets a new ADR.
 - **Commits** follow Conventional Commits.
-- **Releases** follow Semantic Versioning. Tags should be signed
-  (`git tag -s`); releases created from the GitHub UI are not, for now.
+- **Releases** follow Semantic Versioning. Tags are signed
+  (`git tag -s`).

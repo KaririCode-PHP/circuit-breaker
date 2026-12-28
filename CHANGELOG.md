@@ -30,6 +30,8 @@ Versioning 2.0.0.
   families (Specification 4.11.0 §17.2, E-101).
 - `Contract\StateStore` and the README say that a store must keep the parameter
   names of the interface, because the breaker calls it with named arguments.
+- SPEC-001 and the threat model describe 5.x and the dependency ranges of
+  `composer.json`; the threat model gives the security contact of `SECURITY.md`.
 
 ## [5.2.1] - 2026-12-20
 

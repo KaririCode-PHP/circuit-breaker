@@ -1,10 +1,10 @@
-# SPEC-001: kariricode/circuit-breaker 4.0.0
+# SPEC-001: kariricode/circuit-breaker 5.x
 
 | Field | Value |
 |---|---|
-| Status | Accepted (implementation); release gate PASS, see QD-V433-COMPLIANCE |
+| Status | Accepted |
 | Date | 2026-11-27 (revised before the first release) |
-| Component | kariricode/circuit-breaker 4.0.0; kariricode/contract ^2.11 (CI runs 2.11.0 and 2.12.1); kariricode/exception `^2.1 \|\| ^3.0` |
+| Component | kariricode/circuit-breaker 5.x; kariricode/contract `^2.11`; kariricode/exception `^2.1 \|\| ^3.0` |
 | Authors | Walmir Silva <walmir.silva@kariricode.org> |
 | Standards | ARFA 1.3 level 1 (P1, P4, P5); KaririCode Spec V4.3.3; OWASP ASVS 5.0 level 2 |
 | Error codes | 7100–7199, prefix CB (`Exception\CbCode`) |
@@ -31,7 +31,7 @@ Contract (`kariricode/contract`, namespace `KaririCode\Contract\Resilience`):
 
 The package also implements `Exception\Configuration`, `Exception\Runtime`
 and `Exception\Validation` (2.11.0), through the bases of
-`kariricode/exception` 2.0, and `DI\ServiceProvider` (2.11.0).
+`kariricode/exception`, and `DI\ServiceProvider` (2.11.0).
 
 Package (namespace `KaririCode\CircuitBreaker`):
 
@@ -351,7 +351,7 @@ ADR-002).
 | `tests/Support/` | test doubles; a `Contract\DI\BindableContainer` for the provider tests |
 | `tools/` | the ecosystem complexity checker and its baseline, secret scan, SBOM writer |
 | `.github/workflows/ci.yml` | gates with mutation testing (PHP 8.4), the suites on the lowest dependencies (PHP 8.5), dependency review; pinned by SHA |
-| `docs/` | this specification, ADR-001–006, QD-V433 compliance, security |
+| `docs/` | this specification, ADR-001–008, the quality records, security |
 
 ## 13. References
 
@@ -365,5 +365,5 @@ ADR-002).
 - PHP-FIG PSR-3, PSR-14, PSR-20.
 - PHP manual, "Property Hooks"; PHP RFC "Property Hooks".
 - `kariricode/contract` 2.11.0, SPEC-001 §2 and §8.4.
-- `kariricode/exception` 2.0.2, CODE-BLOCKS.md.
+- `kariricode/exception`, CODE-BLOCKS.md.
 - KaririCode Spec V4.3.3 and errata E-029, E-040, E-044, E-045, E-047.

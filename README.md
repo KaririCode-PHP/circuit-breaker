@@ -477,7 +477,7 @@ CycloneDX 1.5 SBOM. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ## Documentation
 
-- [SPEC-001: kariricode/circuit-breaker 4.0.0](docs/spec/SPEC-001-circuit-breaker.md)
+- [SPEC-001: kariricode/circuit-breaker 5.x](docs/spec/SPEC-001-circuit-breaker.md)
 - [Architecture decision records](docs/adr) (8)
 - [Exception 3 dependency compatibility](docs/quality/QD-EXCEPTION-3-COMPATIBILITY.md)
 - [QD-V480-COMPLIANCE: kariricode/circuit-breaker](docs/quality/QD-V480-COMPLIANCE.md)
