@@ -24,6 +24,11 @@ Versioning 2.0.0.
   no longer reproduces within 1% on this build. The workload, modes,
   runtime lock and tolerance are unchanged.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
 ## [5.2.1] - 2026-12-20
 
 ### Documentation
