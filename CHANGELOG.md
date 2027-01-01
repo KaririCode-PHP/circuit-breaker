@@ -8,6 +8,8 @@ Versioning 2.0.0.
 
 ### Fixed
 
+- Sparse traffic no longer reopens a half-open circuit between successful trials. A running trial still has a bounded deadline.
+
 - A stored entry with a counter above 10^15, or with a time that is infinite or
   after the year 9999, is now a corrupted entry (CB_7121), which the store failure
   policy handles. Before, an epoch near the largest integer ended in a raw

@@ -23,6 +23,23 @@ final class CircuitStateMachineTest extends TestCase
     private const float NOW = 1_767_225_600.0;
 
     #[Test]
+    public function idleTimeBetweenSuccessfulTrialsDoesNotConsumeTheNextTrialsWindow(): void
+    {
+        $machine = new CircuitStateMachine(new CircuitBreakerConfig(recoveryTimeout: 30.0, halfOpenMaxAttempts: 3));
+        $current = CircuitSnapshot::open(epoch: 1, openedAt: self::NOW);
+        foreach ([30.0, 59.0, 180.0] as $delay) {
+            $admission = $machine->admit($current, self::NOW + $delay);
+            self::assertTrue($admission->isGranted);
+            self::assertSame(2, $admission->next->epoch);
+            self::assertSame(self::NOW + $delay, $admission->next->changedAt);
+            $current = $machine->afterSuccess(current: $admission->next, permitEpoch: 2, now: self::NOW + $delay + 2.0);
+        }
+
+        self::assertSame(CircuitState::Closed, $current->state);
+        self::assertSame(3, $current->epoch);
+    }
+
+    #[Test]
     public function outcomesNeverMoveAnOpenCircuit(): void
     {
         $machine = self::machine();

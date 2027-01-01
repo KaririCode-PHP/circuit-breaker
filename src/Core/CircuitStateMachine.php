@@ -16,7 +16,7 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
  *     CLOSED ────(failureThreshold consecutive failures)────▶ OPEN
  *     OPEN ──────(recoveryTimeout elapsed; first call)──────▶ HALF_OPEN
  *     HALF_OPEN ─(every trial permit succeeded)─────────────▶ CLOSED
- *     HALF_OPEN ─(one failure, or window > recoveryTimeout)─▶ OPEN
+ *     HALF_OPEN ─(one failure, or a trial times out)─▶ OPEN
  *
  * Preconditions: time arrives as an argument (Unix seconds), so equal
  * inputs always yield equal outputs. When nothing changes the input
@@ -171,6 +171,16 @@ final readonly class CircuitStateMachine
 
     private function admitWhileHalfOpen(CircuitSnapshot $current, float $now): Admission
     {
+        // When every issued trial has returned, idle time cannot indicate a lost permit.
+        if ($current->trialPermits === $current->trialSuccesses) {
+            return Admission::granted(CircuitSnapshot::halfOpen(
+                epoch: $current->epoch,
+                changedAt: $now,
+                trialPermits: $current->trialPermits + 1,
+                trialSuccesses: $current->trialSuccesses,
+            ));
+        }
+
         if ($this->trialWindowLapsed($current, $now)) {
             return Admission::rejected(
                 CircuitSnapshot::open(epoch: $current->epoch + 1, openedAt: $now),
