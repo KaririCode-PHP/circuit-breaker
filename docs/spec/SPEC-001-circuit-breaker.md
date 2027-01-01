@@ -74,7 +74,8 @@ Configuration: threshold `N`, timeout `T`, trial permits `M`. Time `t`.
 | 5 | Closed | failure | `f + 1 ≥ N` | Open, epoch + 1 | CircuitOpened |
 | 6 | Open | admit | `t < changedAt + T` | unchanged | rejected 7100 |
 | 7 | Open | admit | `t ≥ changedAt + T` | HalfOpen, epoch + 1, `p = 1` | granted, CircuitHalfOpened |
-| 8 | HalfOpen | admit | window lapsed | Open, epoch + 1 | rejected 7100, CircuitOpened |
+| 7a | HalfOpen | admit | all issued trials returned, `p = k < M` | HalfOpen, `p + 1`, `changedAt = t`, same epoch and successes | granted |
+| 8 | HalfOpen | admit | window lapsed with outstanding trials | Open, epoch + 1 | rejected 7100, CircuitOpened |
 | 9 | HalfOpen | admit | `p ≥ M` | unchanged | rejected 7101 |
 | 10 | HalfOpen | admit | `p < M` | HalfOpen, `p + 1` | granted |
 | 11 | HalfOpen | success | window lapsed | Open, epoch + 1 | CircuitOpened |

@@ -201,14 +201,16 @@ code does not depend on this package.
 CLOSED ────(failureThreshold consecutive failures)────▶ OPEN
 OPEN ──────(recoveryTimeout elapsed; first call)──────▶ HALF_OPEN
 HALF_OPEN ─(every trial permit succeeded)─────────────▶ CLOSED
-HALF_OPEN ─(one failure, or window > recoveryTimeout)─▶ OPEN
+HALF_OPEN ─(one failure, or a trial times out)─▶ OPEN
 ```
 
 - Closed counts consecutive failures; a success resets the count.
 - Open rejects with 7100 and `retryAfterSeconds` (whole seconds, at least 1).
   The first call after `recoveryTimeout` becomes the first trial.
 - Half-open admits up to `halfOpenMaxAttempts` calls per trial window and
-  rejects the rest with 7101.
+  rejects the rest with 7101. When no trial is in flight, the next admission
+  starts a fresh timeout and keeps the successes already recorded. A concurrent
+  admission never extends the deadline of a running trial.
 - A fault the caller can act on (Validation, Protocol, NotFound,
   Unauthenticated, PermissionDenied, Conflict, ResourceExhausted, as
   kariricode/exception classifies it) is neither a failure nor a success:
