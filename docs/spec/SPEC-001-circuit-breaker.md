@@ -129,7 +129,7 @@ trip.
 | Store unreachable at admission, `FailClosed` | 7102 from `acquirePermit()`, null from `tryAcquirePermit()`; `CallRejected` with null state; error log |
 | Store failure while recording or releasing | warning log; the caller sees the operation's own result or exception |
 | 16 lost compare-and-set races | 7122, treated as a store failure |
-| Corrupted entry | 7121, treated as a store failure |
+| Corrupted entry, also one with a counter above 10^15 or a time after the year 9999 | 7121, treated as a store failure |
 | Listener exception | error log; state already written; call unaffected |
 | Permit settled twice / by another instance or implementation | 7131 / 7130 thrown (defects in the calling code) |
 

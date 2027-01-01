@@ -12,6 +12,7 @@ use KaririCode\CircuitBreaker\ValueObject\CircuitName;
 use KaririCode\CircuitBreaker\ValueObject\CircuitSnapshot;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
@@ -86,6 +87,35 @@ final class SnapshotCodecTest extends TestCase
         $this->expectExceptionCode(CbCode::CorruptedSnapshot->value);
 
         $this->codec->decode($payload, $this->circuit);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function valuesNoBreakerWrites(): iterable
+    {
+        yield 'epoch above the bound' => ['{"fmt":1,"s":"closed","e":1000000000000001,"t":0.0,"f":0,"p":0,"k":0}'];
+        yield 'epoch at the last integer' => ['{"fmt":1,"s":"open","e":9223372036854775807,"t":0.0,"f":0,"p":0,"k":0}'];
+        yield 'failures above the bound' => ['{"fmt":1,"s":"closed","e":0,"t":0.0,"f":1000000000000001,"p":0,"k":0}'];
+        yield 'time past the year 9999' => ['{"fmt":1,"s":"open","e":1,"t":253402300800,"f":0,"p":0,"k":0}'];
+        yield 'time too large for a float' => ['{"fmt":1,"s":"open","e":1,"t":1e400,"f":0,"p":0,"k":0}'];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('valuesNoBreakerWrites')]
+    public function rejectsCountersAndTimesOutOfRange(string $payload): void
+    {
+        $this->expectException(StateStoreException::class);
+        $this->expectExceptionCode(CbCode::CorruptedSnapshot->value);
+
+        $this->codec->decode($payload, $this->circuit);
+    }
+
+    #[Test]
+    public function acceptsCountersAndTimesOnTheirBounds(): void
+    {
+        $snapshot = $this->codec->decode('{"fmt":1,"s":"open","e":1000000000000000,"t":253402300799,"f":0,"p":0,"k":0}', $this->circuit);
+
+        self::assertEquals(CircuitSnapshot::open(epoch: 1_000_000_000_000_000, openedAt: 253_402_300_799.0), $snapshot);
     }
 
     #[Test]
