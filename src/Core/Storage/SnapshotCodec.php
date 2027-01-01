@@ -54,6 +54,12 @@ final readonly class SnapshotCodec
     /** A flat JSON object needs depth 2 (object + scalars); nesting is rejected. */
     private const int MAX_DEPTH = 2;
 
+    /** One transition per microsecond needs 31 years to get here; PHP_INT_MAX would overflow at the next one. */
+    private const int MAX_COUNTER = 1_000_000_000_000_000;
+
+    /** 9999-12-31T23:59:59Z in Unix seconds. JSON reads a longer number as infinity, which never lapses. */
+    private const float MAX_TIMESTAMP = 253_402_300_799.0;
+
     private const int ENCODE_FLAGS = JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_UNESCAPED_SLASHES;
 
     public function encode(CircuitSnapshot $snapshot): string
@@ -136,11 +142,11 @@ final readonly class SnapshotCodec
 
     private static function counter(mixed $value): ?int
     {
-        return is_int($value) && $value >= 0 ? $value : null;
+        return is_int($value) && $value >= 0 && $value <= self::MAX_COUNTER ? $value : null;
     }
 
     private static function timestamp(mixed $value): ?float
     {
-        return (is_int($value) || is_float($value)) && $value >= 0 ? (float) $value : null;
+        return (is_int($value) || is_float($value)) && $value >= 0 && $value <= self::MAX_TIMESTAMP ? (float) $value : null;
     }
 }

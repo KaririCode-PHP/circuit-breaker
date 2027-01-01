@@ -6,6 +6,14 @@ Versioning 2.0.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- A stored entry with a counter above 10^15, or with a time that is infinite or
+  after the year 9999, is now a corrupted entry (CB_7121), which the store failure
+  policy handles. Before, an epoch near the largest integer ended in a raw
+  `TypeError` in place of the operation's own exception, and an infinite time kept
+  the circuit open while the entry lived. The breaker never writes such values.
+
 ## [5.3.0] - 2026-12-28
 
 ### Changed
